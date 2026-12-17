@@ -10,10 +10,10 @@ public static class WindowsFirewall
     /// <summary>Adds an inbound allow rule for UDP 67 if it does not exist. Returns true if it was created.</summary>
     public static async Task<bool> EnsureDhcpRuleAsync(string programPath, CancellationToken ct = default)
     {
-        var show = await ProcessRunner.RunAsync("netsh", ["advfirewall", "firewall", "show", "rule", $"name={RuleName}"], ct);
+        var show = await ProcessRunner.RunAsync(ProcessRunner.SystemTool("netsh.exe"), ["advfirewall", "firewall", "show", "rule", $"name={RuleName}"], ct);
         if (show.Success) return false;
 
-        var add = await ProcessRunner.RunAsync("netsh",
+        var add = await ProcessRunner.RunAsync(ProcessRunner.SystemTool("netsh.exe"),
         [
             "advfirewall", "firewall", "add", "rule", $"name={RuleName}", "dir=in", "action=allow",
             "protocol=UDP", "localport=67", $"program={programPath}", "profile=any",

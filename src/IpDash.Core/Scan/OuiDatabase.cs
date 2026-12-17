@@ -18,7 +18,7 @@ public sealed class OuiDatabase
     public OuiDatabase(string cachePath)
     {
         CachePath = cachePath;
-        if (File.Exists(cachePath))
+        if (File.Exists(cachePath) && new FileInfo(cachePath).Length <= MaxBytes)
         {
             try { Load(File.ReadAllText(cachePath)); } catch (IOException) { }
         }
@@ -34,9 +34,23 @@ public sealed class OuiDatabase
         return (first & 0x02) != 0 ? "(MAC aleatoria / local)" : "";
     }
 
+    private const long MaxBytes = 30_000_000;
+
     public async Task DownloadAsync(HttpClient http, CancellationToken ct = default)
     {
-        var csv = await http.GetStringAsync(SourceUrl, ct);
+        using var response = await http.GetAsync(SourceUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength > MaxBytes) throw new InvalidDataException("La lista es demasiado grande.");
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var limited = new MemoryStream();
+        var buffer = new byte[81920];
+        int read;
+        while ((read = await stream.ReadAsync(buffer, ct)) > 0)
+        {
+            if (limited.Length + read > MaxBytes) throw new InvalidDataException("La lista es demasiado grande.");
+            limited.Write(buffer, 0, read);
+        }
+        var csv = Encoding.UTF8.GetString(limited.ToArray());
         var before = _vendors.Count;
         Load(csv);
         if (_vendors.Count == before && before == 0) throw new InvalidDataException("La lista descargada no tiene el formato esperado.");
@@ -51,7 +65,7 @@ public sealed class OuiDatabase
         {
             var fields = SplitCsv(line);
             if (fields.Count < 3 || fields[1].Length != 6 || !fields[1].All(Uri.IsHexDigit)) continue;
-            _vendors[fields[1]] = fields[2].Trim();
+            _vendors[fields[1]] = Net.TextSafety.Printable(fields[2], 120);
         }
     }
 

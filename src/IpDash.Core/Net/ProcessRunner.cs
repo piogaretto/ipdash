@@ -14,6 +14,16 @@ public static class ProcessRunner
 {
     static ProcessRunner() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
+    /// <summary>
+    /// Absolute path of a tool in System32. The app runs elevated, so it never resolves tools through PATH or the
+    /// working directory, where a planted netsh.exe could otherwise run with administrator rights.
+    /// </summary>
+    public static string SystemTool(string exe)
+    {
+        if (exe.IndexOfAny(['\\', '/', ':']) >= 0) throw new ArgumentException("Solo un nombre de archivo.", nameof(exe));
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), exe);
+    }
+
     public static async Task<ProcessResult> RunAsync(string fileName, IEnumerable<string> args, CancellationToken ct = default)
     {
         // Windows console tools write in the OEM code page (e.g. 850), not UTF-8.
@@ -27,15 +37,29 @@ public static class ProcessRunner
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            RedirectStandardInput = true,
+            WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System),
             StandardOutputEncoding = encoding,
             StandardErrorEncoding = encoding,
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException($"No se pudo ejecutar {fileName}.");
+        process.StandardInput.Close();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(60));
+        ct = timeout.Token;
         var stdout = process.StandardOutput.ReadToEndAsync(ct);
         var stderr = process.StandardError.ReadToEndAsync(ct);
-        await process.WaitForExitAsync(ct);
+        try
+        {
+            await process.WaitForExitAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            throw;
+        }
         var output = ((await stdout) + (await stderr)).Trim();
         return new ProcessResult(process.ExitCode, output);
     }

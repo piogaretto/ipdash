@@ -23,16 +23,34 @@ public static class IpUtil
         return new IPAddress(bytes);
     }
 
-    /// <summary>Parses a dotted IPv4 address. Rejects IPv6 and shorthand forms such as "10.1".</summary>
+    /// <summary>
+    /// Strict dotted-decimal IPv4 parser: exactly four decimal octets 0-255, no leading zeros, no hex/octal,
+    /// no scope ids or extra characters. Values that pass can be handed to netsh without further escaping.
+    /// </summary>
     public static bool TryParse(string? text, out IPAddress address)
     {
         address = IPAddress.None;
         if (string.IsNullOrWhiteSpace(text)) return false;
-        text = text.Trim();
-        if (text.Count(c => c == '.') != 3) return false;
-        if (!IPAddress.TryParse(text, out var parsed) || parsed.AddressFamily != AddressFamily.InterNetwork)
-            return false;
-        address = parsed;
+        var trimmed = text.Trim();
+        if (trimmed.Length > 15) return false;
+
+        var octets = new byte[4];
+        var count = 0;
+        foreach (var part in trimmed.Split('.'))
+        {
+            if (count == 4 || part.Length is 0 or > 3) return false;
+            if (part.Length > 1 && part[0] == '0') return false;
+            var value = 0;
+            foreach (var c in part)
+            {
+                if (c is < '0' or > '9') return false;
+                value = value * 10 + (c - '0');
+            }
+            if (value > 255) return false;
+            octets[count++] = (byte)value;
+        }
+        if (count != 4) return false;
+        address = new IPAddress(octets);
         return true;
     }
 

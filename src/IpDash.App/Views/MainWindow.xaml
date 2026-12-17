@@ -46,6 +46,12 @@
                 </ui:NavigationViewItem>
             </ui:NavigationView.MenuItems>
 
+            <ui:NavigationView.FooterMenuItems>
+                <ui:NavigationViewItem Content="Privacidad y seguridad" TargetPageType="{x:Type views:SecurityPage}">
+                    <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="ShieldCheckmark24" /></ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+            </ui:NavigationView.FooterMenuItems>
+
             <ui:NavigationView.PaneFooter>
                 <StackPanel Margin="16,8,16,16">
                     <!-- DHCP server state, always visible -->
@@ -65,10 +71,11 @@
                         <TextBlock FontSize="12" Text="{Binding Dhcp.StateText, StringFormat='DHCP: {0}'}"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}">
-                        <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="14" Margin="0,0,6,0"
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="LockClosed24" FontSize="14" Margin="0,0,6,0"
                                        Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
-                        <TextBlock FontSize="12" Text="Administrador" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock FontSize="12" Text="Local · sin telemetría · código abierto" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                     <TextBlock FontSize="11" Margin="0,6,0,0" Text="{Binding Version, StringFormat='v{0}'}"
                                Foreground="{DynamicResource TextFillColorTertiaryBrush}" />

@@ -35,6 +35,9 @@ public sealed class DhcpServerConfig
 
     public List<DhcpReservation> Reservations { get; set; } = [];
 
+    /// <summary>Answer requests forwarded by DHCP relay agents (giaddr set). Off: only the local segment is served.</summary>
+    public bool AllowRelayAgents { get; set; }
+
     public DhcpServerConfig Clone()
     {
         var c = (DhcpServerConfig)MemberwiseClone();
@@ -83,6 +86,11 @@ public sealed class DhcpServerConfig
             Ip(dns, "DNS", out _);
 
         if (LeaseTimeSeconds < 60) errors.Add("El tiempo de lease debe ser de al menos 60 segundos.");
+        if (LeaseTimeSeconds > 365 * 24 * 3600) errors.Add("El tiempo de lease no puede superar un año.");
+        if (DomainName.Length > 0 && (DomainName.Length > 253 || Net.TextSafety.HostName(DomainName, 253) != DomainName.Trim()))
+            errors.Add("El dominio solo puede tener letras, números, '-' y '.'.");
+        if (Reservations.Count > 1024) errors.Add("Demasiadas reservas (máximo 1024).");
+        if (DnsServers.Count > 4) errors.Add("Como máximo 4 servidores DNS.");
 
         var seenMacs = new HashSet<string>();
         var seenIps = new HashSet<string>();

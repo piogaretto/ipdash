@@ -24,11 +24,20 @@ public sealed class SettingsStore
         Folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "IpDash");
     }
 
+    /// <summary>Creates the data folder with administrator-only write access. Returns a warning, if any.</summary>
+    public string? Prepare()
+    {
+        if (OperatingSystem.IsWindows()) return SecureFolder.Ensure(Folder);
+        Directory.CreateDirectory(Folder);
+        return null;
+    }
+
     public AppSettings Load()
     {
         try
         {
-            if (File.Exists(SettingsPath))
+            // Settings are a few KB; refuse anything absurd instead of parsing it.
+            if (File.Exists(SettingsPath) && new FileInfo(SettingsPath).Length < 1_000_000)
                 return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsPath), Json) ?? new AppSettings();
         }
         catch (JsonException)

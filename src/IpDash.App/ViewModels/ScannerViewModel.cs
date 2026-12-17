@@ -200,15 +200,18 @@ public partial class ScannerViewModel : ObservableObject
     [RelayCommand]
     private void OpenWeb()
     {
-        if (SelectedRow is null) return;
-        Process.Start(new ProcessStartInfo($"http://{SelectedRow.Ip}/") { UseShellExecute = true });
+        // Only a validated IPv4 address is ever passed to the shell.
+        if (SelectedRow is null || !IpUtil.TryParse(SelectedRow.Ip, out var ip)) return;
+        Process.Start(new ProcessStartInfo($"http://{ip}/") { UseShellExecute = true });
     }
 
     [RelayCommand]
     private void RemoteDesktop()
     {
-        if (SelectedRow is null) return;
-        Process.Start(new ProcessStartInfo("mstsc.exe", $"/v:{SelectedRow.Ip}") { UseShellExecute = true });
+        if (SelectedRow is null || !IpUtil.TryParse(SelectedRow.Ip, out var ip)) return;
+        var psi = new ProcessStartInfo(ProcessRunner.SystemTool("mstsc.exe")) { UseShellExecute = false };
+        psi.ArgumentList.Add($"/v:{ip}");
+        Process.Start(psi);
     }
 
     [RelayCommand]
@@ -230,8 +233,8 @@ public partial class ScannerViewModel : ObservableObject
         if (dialog.ShowDialog() != true) return;
         var sb = new StringBuilder("IP,Nombre,MAC,Fabricante,Latencia,Puertos,Nota\r\n");
         foreach (var r in Results)
-            sb.AppendLine(string.Join(",", new[] { r.Ip, r.HostName, r.Mac, r.Vendor, r.Latency, r.Ports, r.Tag }
-                .Select(f => $"\"{f.Replace("\"", "\"\"")}\"")));
+            sb.Append(string.Join(",", new[] { r.Ip, r.HostName, r.Mac, r.Vendor, r.Latency, r.Ports, r.Tag }
+                .Select(TextSafety.CsvField))).Append("\r\n");
         File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(true));
         SetStatus($"Exportado a {dialog.FileName}", InfoBarSeverity.Success);
     }

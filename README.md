@@ -1,5 +1,7 @@
 # IpDash
 
+[![build](https://github.com/piogaretto/ipdash/actions/workflows/build.yml/badge.svg)](https://github.com/piogaretto/ipdash/actions/workflows/build.yml) [![codeql](https://github.com/piogaretto/ipdash/actions/workflows/codeql.yml/badge.svg)](https://github.com/piogaretto/ipdash/actions/workflows/codeql.yml) [![license](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+
 App de escritorio para Windows que junta dos cosas que suelen requerir varias ventanas o comandos:
 
 - **Servidor DHCP** configurable: rango de IPs, máscara, gateway, DNS, dominio, duración del lease y reservas por MAC. Muestra los leases en vivo y un registro de cada DISCOVER / OFFER / REQUEST / ACK.
@@ -52,9 +54,12 @@ La configuración y los leases se guardan en `%ProgramData%\IpDash\`.
 - Las respuestas a clientes nuevos van por broadcast (funciona con todos los clientes DHCP).
 - No reemplaza a un servidor DHCP de producción; está pensado para laboratorio, configuración de equipos y redes chicas.
 
-## Privacidad
+## Seguridad y privacidad
 
-IpDash no recopila datos. Ver [PRIVACY.md](PRIVACY.md).
+- Sin telemetría ni cuentas: todo queda en tu equipo ([PRIVACY.md](PRIVACY.md)).
+- Diseñada asumiendo que la red es hostil: ver el modelo de amenazas en [SECURITY.md](SECURITY.md).
+- Cada cambio pasa por tests, CodeQL y auditoría de dependencias; cada ejecutable trae SHA-256 y atestación de procedencia verificable con `gh attestation verify`.
+- Para reportar una vulnerabilidad: [reporte privado](https://github.com/piogaretto/ipdash/security/advisories/new).
 
 ## Licencia
 

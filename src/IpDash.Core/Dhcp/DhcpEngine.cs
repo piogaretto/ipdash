@@ -60,7 +60,11 @@ public sealed class DhcpEngine
     public async Task<DhcpReply?> HandleAsync(DhcpPacket request, CancellationToken ct = default)
     {
         if (request.Op != DhcpPacket.BootRequest || request.HType != 1 || request.HLen != 6) return null;
+        // Relayed packets come from other subnets; only accept them when explicitly enabled.
+        if (!request.GiAddr.Equals(IPAddress.Any) && !_config.AllowRelayAgents) return null;
         var mac = request.ClientMac;
+        // Broadcast/multicast/all-zero MACs are never real clients.
+        if (mac is "00:00:00:00:00:00" or "FF:FF:FF:FF:FF:FF" || (request.ChAddr[0] & 0x01) != 0) return null;
 
         switch (request.MessageType)
         {
@@ -106,7 +110,7 @@ public sealed class DhcpEngine
                 {
                     Ip = ip.ToString(),
                     Mac = mac,
-                    HostName = request.GetStringOption(DhcpOptionCode.HostName) ?? existing?.HostName ?? "",
+                    HostName = ClientHostName(request) ?? existing?.HostName ?? "",
                     State = LeaseState.Offered,
                     Start = now,
                     Expires = now + OfferHold,
@@ -163,7 +167,7 @@ public sealed class DhcpEngine
         {
             Ip = ip.ToString(),
             Mac = mac,
-            HostName = request.GetStringOption(DhcpOptionCode.HostName) ?? previous?.HostName ?? "",
+            HostName = ClientHostName(request) ?? previous?.HostName ?? "",
             State = LeaseState.Bound,
             Start = now,
             Expires = now + lease,
@@ -194,7 +198,8 @@ public sealed class DhcpEngine
 
     private DhcpReply? HandleInform(DhcpPacket request, string mac)
     {
-        if (request.CiAddr.Equals(IPAddress.Any)) return null;
+        // Only answer hosts of our own subnet, so the server cannot be used to send packets elsewhere.
+        if (request.CiAddr.Equals(IPAddress.Any) || !InSubnet(request.CiAddr)) return null;
         Write($"INFORM de {mac} ({request.CiAddr}) → ACK con opciones");
         var reply = BuildReply(request, DhcpMessageType.Ack, IPAddress.Any, includeLease: false);
         return reply with { Destination = new IPEndPoint(request.CiAddr, ClientPort) };
@@ -342,6 +347,15 @@ public sealed class DhcpEngine
     }
 
     private void Write(string message) => Log?.Invoke(message);
+
+    /// <summary>Option 12 is chosen by the client, so it is reduced to a safe host name.</summary>
+    private static string? ClientHostName(DhcpPacket request)
+    {
+        var raw = request.GetStringOption(DhcpOptionCode.HostName);
+        if (raw is null) return null;
+        var clean = TextSafety.HostName(raw);
+        return clean.Length > 0 ? clean : null;
+    }
 
     internal static string FormatDuration(TimeSpan t) =>
         t.TotalDays >= 1 && t.TotalHours % 24 == 0 ? $"{t.TotalDays:0} d"

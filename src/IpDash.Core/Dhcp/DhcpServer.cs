@@ -8,6 +8,9 @@ namespace IpDash.Core.Dhcp;
 public sealed class DhcpServer : IAsyncDisposable
 {
     private readonly DhcpEngine _engine;
+    private readonly RateLimiter _limiter = new();
+    private readonly LeaseStore _leases;
+    private DateTimeOffset _lastDropReport;
     private Socket? _socket;
     private CancellationTokenSource? _cts;
     private Task? _loop;
@@ -19,6 +22,7 @@ public sealed class DhcpServer : IAsyncDisposable
     public DhcpServer(DhcpServerConfig config, LeaseStore leases)
     {
         _engine = new DhcpEngine(config, leases, isInUse: PingAsync);
+        _leases = leases;
         _engine.Log += m => Log?.Invoke(m);
     }
 
@@ -64,6 +68,7 @@ public sealed class DhcpServer : IAsyncDisposable
         try { if (_loop is not null) await _loop; } catch (OperationCanceledException) { }
         _cts.Dispose();
         _cts = null;
+        _leases.Flush();
         _socket = null;
         _loop = null;
         Log?.Invoke("Servidor DHCP detenido.");
@@ -86,7 +91,20 @@ public sealed class DhcpServer : IAsyncDisposable
                 continue; // ICMP port unreachable from an earlier unicast; harmless.
             }
 
+            // Clients send from port 68; relay agents from 67. Anything else is not DHCP.
+            if (received.RemoteEndPoint is not IPEndPoint { Port: 67 or 68 }) continue;
             if (!DhcpPacket.TryParse(buffer.AsSpan(0, received.ReceivedBytes), out var request)) continue;
+
+            var now = DateTimeOffset.Now;
+            if (!_limiter.TryAcquire(request.ClientMac, now))
+            {
+                if (now - _lastDropReport > TimeSpan.FromSeconds(30))
+                {
+                    _lastDropReport = now;
+                    Log?.Invoke($"Demasiados paquetes DHCP: se descartaron {_limiter.Dropped} en total (posible inundación).");
+                }
+                continue;
+            }
 
             try
             {

@@ -27,6 +27,12 @@ public class CoreTests
     [InlineData("::1", false)]
     [InlineData("192.168.1.300", false)]
     [InlineData(" 192.168.1.30 ", true)]
+    [InlineData("010.1.1.1", false)]
+    [InlineData("0x7f.0.0.1", false)]
+    [InlineData("1.2.3.4 gateway=none", false)]
+    [InlineData("1.2.3.4\"", false)]
+    [InlineData("1.2.3.4.5", false)]
+    [InlineData("0.0.0.0", true)]
     public void Parse(string text, bool ok) => Assert.Equal(ok, IpUtil.TryParse(text, out _));
 
     [Theory]
@@ -37,6 +43,25 @@ public class CoreTests
     {
         Assert.True(DhcpPacket.TryNormalizeMac(input, out var mac));
         Assert.Equal(expected, mac);
+    }
+
+    [Theory]
+    [InlineData("=SUM(1)", "\"'=SUM(1)\"")]
+    [InlineData("-2+3", "\"'-2+3\"")]
+    [InlineData("pc \"uno\"", "\"pc \"\"uno\"\"\"")]
+    public void Csv_fields_are_neutralized(string input, string expected) => Assert.Equal(expected, TextSafety.CsvField(input));
+
+    [Fact]
+    public void Random_bytes_never_crash_the_parser()
+    {
+        var rng = new Random(1234);
+        for (var i = 0; i < 20000; i++)
+        {
+            var data = new byte[rng.Next(0, 700)];
+            rng.NextBytes(data);
+            if (data.Length >= 240 && rng.Next(2) == 0) { data[236] = 99; data[237] = 130; data[238] = 83; data[239] = 99; }
+            if (DhcpPacket.TryParse(data, out var p)) _ = p.ToBytes();
+        }
     }
 
     [Fact]
@@ -93,6 +118,7 @@ public class CoreTests
         var path = Path.Combine(Path.GetTempPath(), $"ipdash-{Guid.NewGuid():N}", "leases.json");
         var store = new LeaseStore(path);
         store.Upsert(new Lease { Ip = "192.168.50.100", Mac = "00:11:22:33:44:55", State = LeaseState.Bound });
+        store.Flush();
         var reloaded = new LeaseStore(path);
         Assert.Equal("00:11:22:33:44:55", Assert.Single(reloaded.Snapshot()).Mac);
         Directory.Delete(Path.GetDirectoryName(path)!, true);

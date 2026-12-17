@@ -26,7 +26,7 @@ public partial class MainWindow : FluentWindow
 
     protected override async void OnClosing(CancelEventArgs e)
     {
-        if (_closing || !_vm.Dhcp.IsRunning) { base.OnClosing(e); return; }
+        if (_closing) { base.OnClosing(e); return; }
         // Stop the server cleanly before exiting.
         e.Cancel = true;
         _closing = true;
@@ -49,6 +49,7 @@ public partial class MainWindow : FluentWindow
                 nameof(LeasesPage) => vm.Leases,
                 nameof(LogPage) => vm.Log,
                 nameof(ScannerPage) => vm.Scanner,
+                nameof(SecurityPage) => vm,
                 _ => null,
             };
             if (Activator.CreateInstance(pageType) is not System.Windows.FrameworkElement element) return null;

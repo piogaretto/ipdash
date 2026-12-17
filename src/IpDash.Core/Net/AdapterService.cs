@@ -84,12 +84,12 @@ public static class AdapterService
         }
         else
         {
-            var gateway = string.IsNullOrWhiteSpace(profile.Gateway) ? "none" : profile.Gateway.Trim();
+            var gateway = string.IsNullOrWhiteSpace(profile.Gateway) ? "none" : Canonical(profile.Gateway);
             commands.Add(["interface", "ipv4", "set", "address", name, "source=static",
-                $"address={profile.Address.Trim()}", $"mask={profile.SubnetMask.Trim()}", $"gateway={gateway}"]);
+                $"address={Canonical(profile.Address)}", $"mask={Canonical(profile.SubnetMask)}", $"gateway={gateway}"]);
         }
 
-        var dns = profile.DnsServers.Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d.Trim()).ToList();
+        var dns = profile.DnsServers.Where(d => !string.IsNullOrWhiteSpace(d)).Select(Canonical).Distinct().ToList();
         if (profile.UseDhcp && profile.DnsFromDhcp)
         {
             commands.Add(["interface", "ipv4", "set", "dnsservers", name, "source=dhcp"]);
@@ -108,15 +108,19 @@ public static class AdapterService
         return commands;
     }
 
+    /// <summary>Re-serializes a validated address so only digits and dots ever reach the command line.</summary>
+    private static string Canonical(string ip) => IpUtil.Parse(ip).ToString();
+
     [SupportedOSPlatform("windows")]
     public static async Task ApplyAsync(int interfaceIndex, IpProfile profile, CancellationToken ct = default)
     {
         var errors = profile.Validate();
         if (errors.Count > 0) throw new ArgumentException(string.Join(Environment.NewLine, errors));
 
+        if (interfaceIndex <= 0) throw new ArgumentOutOfRangeException(nameof(interfaceIndex));
         foreach (var command in BuildNetshCommands(interfaceIndex, profile))
         {
-            var result = await ProcessRunner.RunAsync("netsh", command, ct);
+            var result = await ProcessRunner.RunAsync(ProcessRunner.SystemTool("netsh.exe"), command, ct);
             // netsh returns 1 with "DHCP is already enabled" when switching an adapter that already uses DHCP.
             if (!result.Success && !(profile.UseDhcp && command.Contains("source=dhcp")))
                 throw new InvalidOperationException($"netsh {string.Join(' ', command)}\n{result.Output}");

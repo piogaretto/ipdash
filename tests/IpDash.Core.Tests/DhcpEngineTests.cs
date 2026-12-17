@@ -213,8 +213,42 @@ public class DhcpEngineTests
     {
         var discover = Client(DhcpMessageType.Discover, MacA);
         discover.GiAddr = IPAddress.Parse("192.168.50.254");
-        var reply = await Engine().HandleAsync(discover);
+        Assert.Null(await Engine().HandleAsync(discover)); // ignored unless enabled
+        var config = Config();
+        config.AllowRelayAgents = true;
+        var reply = await Engine(config).HandleAsync(discover);
         Assert.Equal(new IPEndPoint(IPAddress.Parse("192.168.50.254"), 67), reply!.Destination);
+    }
+
+    [Fact]
+    public async Task Hostile_hostname_is_sanitized()
+    {
+        var store = new LeaseStore();
+        var discover = Client(DhcpMessageType.Discover, MacA);
+        discover.SetOption(DhcpOptionCode.HostName, "=cmd|' /C calc'!A0\u0007" + new string('x', 300));
+        await Engine(store: store).HandleAsync(RoundTrip(discover));
+        var name = Assert.Single(store.Snapshot()).HostName;
+        Assert.True(name.Length <= 63);
+        Assert.DoesNotContain(name, c => !char.IsLetterOrDigit(c) && c is not ('-' or '_' or '.'));
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0, 0, 0, 0, 0, 0 })]
+    [InlineData(new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF })]
+    [InlineData(new byte[] { 0x01, 0x00, 0x5E, 0x00, 0x00, 0x01 })]
+    public async Task Bogus_macs_are_ignored(byte[] mac) =>
+        Assert.Null(await Engine().HandleAsync(Client(DhcpMessageType.Discover, mac)));
+
+    [Fact]
+    public void Rate_limiter_caps_floods()
+    {
+        var limiter = new RateLimiter(globalPerSecond: 100, globalBurst: 200, perClientPerSecond: 5, perClientBurst: 20);
+        var now = DateTimeOffset.UnixEpoch;
+        Assert.Equal(20, Enumerable.Range(0, 100).Count(_ => limiter.TryAcquire("aa", now)));
+        Assert.True(limiter.TryAcquire("bb", now));
+        Assert.True(limiter.TryAcquire("aa", now.AddSeconds(1)));
+        var many = Enumerable.Range(0, 1000).Count(i => limiter.TryAcquire($"m{i}", now));
+        Assert.True(many < 200);
     }
 
     [Fact]

@@ -171,7 +171,7 @@ public sealed class NetworkScanner(OuiDatabase? oui = null)
             timeout.CancelAfter(TimeSpan.FromSeconds(2));
             var entry = await Dns.GetHostEntryAsync(ip.ToString(), timeout.Token);
             if (!string.IsNullOrEmpty(entry.HostName) && entry.HostName != ip.ToString())
-                result.HostName = entry.HostName;
+                result.HostName = Net.TextSafety.HostName(entry.HostName, 253);
         }
         catch (Exception ex) when (ex is SocketException or OperationCanceledException or ArgumentException)
         {
