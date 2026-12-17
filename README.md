@@ -28,7 +28,7 @@ La app pide permisos de administrador al abrir: los necesita para cambiar la con
 2. Si no tiene IP fija, poné `192.168.50.1` como IP del servidor y tocá **Poner esta IP fija en el adaptador**.
 3. **Sugerir** completa el rango, gateway y DNS. Ajustalos si querés.
 4. **Iniciar servidor**. La primera vez se crea una regla del Firewall de Windows para UDP 67.
-5. En **Leases** vas a ver el equipo cuando pida IP. Desde ahí podés reservarle esa IP.
+5. En la pestaña **Leases** de **Servidor DHCP** vas a ver el equipo cuando pida IP. Desde ahí podés reservarle esa IP.
 
 ## Compilar
 

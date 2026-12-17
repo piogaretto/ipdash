@@ -3,222 +3,254 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:l="clr-namespace:IpDash.App.Localization"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:views="clr-namespace:IpDash.App.Views"
       Title="{l:T 'Servidor DHCP'}">
     <Page.Resources>
-        <Style x:Key="TwoCols" TargetType="Grid">
-            <Setter Property="Margin" Value="0,0,0,12" />
-        </Style>
+        <views:ZeroToCollapsedConverter x:Key="ZeroToCollapsed" />
     </Page.Resources>
+    <Grid Margin="20,14,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="32,24,32,32" MaxWidth="980" HorizontalAlignment="Stretch">
-
-            <!-- Header with the main action -->
-            <DockPanel Margin="0,0,0,20">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:Button Appearance="Primary" Content="{l:T 'Iniciar servidor'}" Command="{Binding StartCommand}" MinWidth="150"
-                               Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}">
-                        <ui:Button.Icon><ui:SymbolIcon Symbol="Play24" /></ui:Button.Icon>
-                    </ui:Button>
-                    <ui:Button Appearance="Danger" Content="{l:T 'Detener'}" Command="{Binding StopCommand}" MinWidth="150"
-                               Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}">
-                        <ui:Button.Icon><ui:SymbolIcon Symbol="Stop24" /></ui:Button.Icon>
-                    </ui:Button>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource PageTitle}" Text="{l:T 'Servidor DHCP'}" />
-                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                        <Ellipse Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Fill" Value="{DynamicResource TextFillColorTertiaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                            <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
-                        <TextBlock Text="{Binding StateText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-                </StackPanel>
-            </DockPanel>
-
-            <ui:InfoBar Title="" Message="{Binding Status}" Severity="{Binding StatusSeverity}"
-                        IsOpen="{Binding HasStatus, Mode=TwoWay}" IsClosable="True" Margin="0,0,0,12" />
-
-            <!-- Configuration is locked while the server runs -->
-            <StackPanel IsEnabled="{Binding IsStopped}">
-
-                <ui:Card Margin="0,0,0,12" Padding="20">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource CardTitle}" Text="{l:T '1. Interfaz'}" />
-                        <TextBlock Style="{StaticResource CardSubtitle}"
-                                   Text="{l:T 'El adaptador conectado a los equipos que van a recibir IP. Necesita una IP fija; ésta será la del servidor.'}" />
-                        <Grid Style="{StaticResource TwoCols}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="2*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Adaptador'}" />
-                                <ComboBox ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock>
-                                                <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
-                                                <Run Text="  " />
-                                                <Run Text="{Binding PrimaryAddress, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                            </TextBlock>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'IP del servidor'}" />
-                                <ui:TextBox Text="{Binding ServerAddress, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="192.168.50.1" />
-                            </StackPanel>
-                        </Grid>
-                        <ui:Button Content="{l:T 'Poner esta IP fija en el adaptador'}" Command="{Binding ConfigureAdapterCommand}"
-                                   ToolTip="{l:T 'Configura el adaptador elegido con la IP del servidor y la máscara de abajo'}">
-                            <ui:Button.Icon><ui:SymbolIcon Symbol="Sparkle24" /></ui:Button.Icon>
-                        </ui:Button>
-                    </StackPanel>
-                </ui:Card>
-
-                <ui:Card Margin="0,0,0,12" Padding="20">
-                    <StackPanel>
-                        <DockPanel>
-                            <ui:Button DockPanel.Dock="Right" Content="{l:T 'Sugerir'}" Command="{Binding SuggestPoolCommand}" VerticalAlignment="Top"
-                                       ToolTip="{l:T 'Completa un rango típico para la subred del servidor'}">
-                                <ui:Button.Icon><ui:SymbolIcon Symbol="Lightbulb24" /></ui:Button.Icon>
-                            </ui:Button>
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource CardTitle}" Text="{l:T '2. Rango de direcciones'}" />
-                                <TextBlock Style="{StaticResource CardSubtitle}" Text="{Binding PoolSizeText, TargetNullValue={l:T 'Las IP que se van a repartir.'}}" />
-                            </StackPanel>
-                        </DockPanel>
-                        <Grid Style="{StaticResource TwoCols}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Desde'}" />
-                                <ui:TextBox Text="{Binding PoolStart, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="192.168.50.100" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Hasta'}" />
-                                <ui:TextBox Text="{Binding PoolEnd, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="192.168.50.200" />
-                            </StackPanel>
-                        </Grid>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Máscara de subred'}" />
-                                <ui:TextBox Text="{Binding SubnetMask, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="255.255.255.0" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Puerta de enlace para los clientes'}" />
-                                <ui:TextBox Text="{Binding Router, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:T 'Vacío = sin gateway'}" />
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </ui:Card>
-
-                <ui:Card Margin="0,0,0,12" Padding="20">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource CardTitle}" Text="{l:T '3. DNS y opciones'}" />
-                        <TextBlock Style="{StaticResource CardSubtitle}" Text="{l:T 'Lo que reciben los clientes junto con su IP.'}" />
-                        <Grid Style="{StaticResource TwoCols}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS preferido'}" />
-                                <ui:TextBox Text="{Binding Dns1, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="8.8.8.8" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS alternativo'}" />
-                                <ui:TextBox Text="{Binding Dns2, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="1.1.1.1" />
-                            </StackPanel>
-                        </Grid>
-                        <Grid Style="{StaticResource TwoCols}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Duración del lease (horas)'}" />
-                                <ComboBox IsEditable="True" Text="{Binding LeaseHours, UpdateSourceTrigger=PropertyChanged}">
-                                    <ComboBoxItem Content="1" />
-                                    <ComboBoxItem Content="8" />
-                                    <ComboBoxItem Content="24" />
-                                    <ComboBoxItem Content="168" />
-                                </ComboBox>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Dominio (opcional)'}" />
-                                <ui:TextBox Text="{Binding DomainName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:T 'lab.local'}" />
-                            </StackPanel>
-                        </Grid>
-                        <DockPanel>
-                            <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding PingBeforeOffer}" />
-                            <StackPanel>
-                                <TextBlock Text="{l:T 'Detectar conflictos'}" FontWeight="SemiBold" />
-                                <TextBlock Style="{StaticResource CardSubtitle}" Margin="0"
-                                           Text="{l:T 'Hace ping antes de ofrecer una IP para no repetir una que ya está en uso.'}" />
-                            </StackPanel>
-                        </DockPanel>
-                    </StackPanel>
-                </ui:Card>
-
-                <ui:Card Margin="0,0,0,12" Padding="20">
-                    <StackPanel>
-                        <DockPanel>
-                            <ui:Button DockPanel.Dock="Right" Content="{l:T 'Agregar'}" Command="{Binding AddReservationCommand}" VerticalAlignment="Top">
-                                <ui:Button.Icon><ui:SymbolIcon Symbol="Add24" /></ui:Button.Icon>
-                            </ui:Button>
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource CardTitle}" Text="{l:T '4. Reservas (opcional)'}" />
-                                <TextBlock Style="{StaticResource CardSubtitle}"
-                                           Text="{l:T 'Siempre la misma IP para un equipo, según su MAC. También podés crearlas desde Leases.'}" />
-                            </StackPanel>
-                        </DockPanel>
-                        <DataGrid ItemsSource="{Binding Reservations}" AutoGenerateColumns="False" CanUserAddRows="False"
-                                  HeadersVisibility="Column" MinHeight="80" MaxHeight="260">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="{l:T 'MAC'}" Width="2*" Binding="{Binding Mac, UpdateSourceTrigger=PropertyChanged}" />
-                                <DataGridTextColumn Header="{l:T 'IP'}" Width="2*" Binding="{Binding Ip, UpdateSourceTrigger=PropertyChanged}" />
-                                <DataGridTextColumn Header="{l:T 'Nombre'}" Width="3*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-                                <DataGridTemplateColumn Width="56">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <ui:Button Appearance="Transparent" Padding="6" ToolTip="{l:T 'Quitar'}"
-                                                       Command="{Binding DataContext.RemoveReservationCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                       CommandParameter="{Binding}">
-                                                <ui:Button.Icon><ui:SymbolIcon Symbol="Delete24" /></ui:Button.Icon>
-                                            </ui:Button>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </StackPanel>
-                </ui:Card>
+        <!-- Header: state and the main action -->
+        <DockPanel Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:Button Appearance="Primary" Content="{l:T 'Iniciar servidor'}" Command="{Binding StartCommand}" MinWidth="140"
+                           Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}">
+                    <ui:Button.Icon><ui:SymbolIcon Symbol="Play24" /></ui:Button.Icon>
+                </ui:Button>
+                <ui:Button Appearance="Danger" Content="{l:T 'Detener'}" Command="{Binding StopCommand}" MinWidth="140"
+                           Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}">
+                    <ui:Button.Icon><ui:SymbolIcon Symbol="Stop24" /></ui:Button.Icon>
+                </ui:Button>
             </StackPanel>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="{l:T 'Servidor DHCP'}" />
+                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                    <Ellipse Width="9" Height="9" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                    <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                    <TextBlock Text="{Binding StateText}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
 
-            <TextBlock Style="{StaticResource ValidationText}" Text="{Binding ValidationText}" Margin="4,4,0,0" />
-        </StackPanel>
-    </ScrollViewer>
+        <ui:InfoBar Grid.Row="1" Title="" Message="{Binding Status}" Severity="{Binding StatusSeverity}"
+                    IsOpen="{Binding HasStatus, Mode=TwoWay}" IsClosable="True" Margin="0,0,0,8" />
+
+        <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTab}">
+            <!-- Configuration: locked while the server runs -->
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Settings24" Margin="0,0,6,0" />
+                        <TextBlock Text="{l:T 'Configuración'}" />
+                    </StackPanel>
+                </TabItem.Header>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,8,0,0">
+                    <StackPanel>
+                        <StackPanel IsEnabled="{Binding IsStopped}">
+
+                        <!-- Interface -->
+                        <ui:Card Margin="0,0,0,8" Padding="14">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="{l:T '1. Interfaz'}" />
+                                <TextBlock Style="{StaticResource CardSubtitle}"
+                                           Text="{l:T 'El adaptador conectado a los equipos que van a recibir IP. Necesita una IP fija; ésta será la del servidor.'}" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Adaptador'}" />
+                                        <ComboBox ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock TextTrimming="CharacterEllipsis">
+                                                        <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
+                                                        <Run Text="  " />
+                                                        <Run Text="{Binding PrimaryAddress, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'IP del servidor'}" />
+                                        <ui:TextBox Text="{Binding ServerAddress, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="192.168.50.1" />
+                                    </StackPanel>
+                                    <ui:Button Grid.Column="4" VerticalAlignment="Bottom" Content="{l:T 'Poner IP fija'}" Command="{Binding ConfigureAdapterCommand}"
+                                               ToolTip="{l:T 'Configura el adaptador elegido con la IP del servidor y la máscara de abajo'}">
+                                        <ui:Button.Icon><ui:SymbolIcon Symbol="Sparkle24" /></ui:Button.Icon>
+                                    </ui:Button>
+                                </Grid>
+                            </StackPanel>
+                        </ui:Card>
+
+                        <!-- Range -->
+                        <ui:Card Margin="0,0,0,8" Padding="14">
+                            <StackPanel>
+                                <DockPanel>
+                                    <ui:Button DockPanel.Dock="Right" Content="{l:T 'Sugerir'}" Command="{Binding SuggestPoolCommand}" VerticalAlignment="Top"
+                                               ToolTip="{l:T 'Completa un rango típico para la subred del servidor'}">
+                                        <ui:Button.Icon><ui:SymbolIcon Symbol="Lightbulb24" /></ui:Button.Icon>
+                                    </ui:Button>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="{l:T '2. Rango de direcciones'}" />
+                                        <TextBlock Style="{StaticResource CardSubtitle}" Text="{Binding PoolSizeText, TargetNullValue={l:T 'Las IP que se van a repartir.'}}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Desde'}" />
+                                    <ui:TextBox Text="{Binding PoolStart, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="192.168.50.100" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Hasta'}" />
+                                    <ui:TextBox Text="{Binding PoolEnd, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="192.168.50.200" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Máscara de subred'}" />
+                                    <ui:TextBox Text="{Binding SubnetMask, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="255.255.255.0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="6">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Puerta de enlace'}" />
+                                    <ui:TextBox Text="{Binding Router, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:T 'Vacío = sin gateway'}"
+                                                ToolTip="{l:T 'Puerta de enlace para los clientes'}" />
+                                </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </ui:Card>
+
+                        <!-- DNS and options -->
+                        <ui:Card Margin="0,0,0,8" Padding="14">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CardTitle}" Text="{l:T '3. DNS y opciones'}" />
+                                <TextBlock Style="{StaticResource CardSubtitle}" Text="{l:T 'Lo que reciben los clientes junto con su IP.'}" />
+                                <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS preferido'}" />
+                                    <ui:TextBox Text="{Binding Dns1, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="8.8.8.8" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS alternativo'}" />
+                                    <ui:TextBox Text="{Binding Dns2, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="1.1.1.1" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Duración del lease (horas)'}" TextTrimming="CharacterEllipsis" />
+                                    <ComboBox IsEditable="True" Text="{Binding LeaseHours, UpdateSourceTrigger=PropertyChanged}">
+                                        <ComboBoxItem Content="1" />
+                                        <ComboBoxItem Content="8" />
+                                        <ComboBoxItem Content="24" />
+                                        <ComboBoxItem Content="168" />
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Column="6">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Dominio (opcional)'}" />
+                                    <ui:TextBox Text="{Binding DomainName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:T 'lab.local'}" />
+                                </StackPanel>
+                                </Grid>
+                                <DockPanel>
+                                    <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding PingBeforeOffer}" />
+                                    <StackPanel>
+                                        <TextBlock Text="{l:T 'Detectar conflictos'}" FontWeight="SemiBold" />
+                                        <TextBlock Style="{StaticResource CardSubtitle}" Margin="0"
+                                                   Text="{l:T 'Hace ping antes de ofrecer una IP para no repetir una que ya está en uso.'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </ui:Card>
+
+                        <ui:Card Margin="0,0,0,8" Padding="14">
+                            <StackPanel>
+                                <DockPanel>
+                                    <ui:Button DockPanel.Dock="Right" Content="{l:T 'Agregar'}" Command="{Binding AddReservationCommand}" VerticalAlignment="Top">
+                                        <ui:Button.Icon><ui:SymbolIcon Symbol="Add24" /></ui:Button.Icon>
+                                    </ui:Button>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="{l:T '4. Reservas (opcional)'}" />
+                                        <TextBlock Style="{StaticResource CardSubtitle}"
+                                                   Text="{l:T 'Siempre la misma IP para un equipo, según su MAC. También podés crearlas desde Leases.'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <DataGrid ItemsSource="{Binding Reservations}" AutoGenerateColumns="False" CanUserAddRows="False"
+                                          HeadersVisibility="Column" MinHeight="70" MaxHeight="220">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="{l:T 'MAC'}" Width="2*" Binding="{Binding Mac, UpdateSourceTrigger=PropertyChanged}" />
+                                        <DataGridTextColumn Header="{l:T 'IP'}" Width="2*" Binding="{Binding Ip, UpdateSourceTrigger=PropertyChanged}" />
+                                        <DataGridTextColumn Header="{l:T 'Nombre'}" Width="3*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                        <DataGridTemplateColumn Width="56">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <ui:Button Appearance="Transparent" Padding="6" ToolTip="{l:T 'Quitar'}"
+                                                               Command="{Binding DataContext.RemoveReservationCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                               CommandParameter="{Binding}">
+                                                        <ui:Button.Icon><ui:SymbolIcon Symbol="Delete24" /></ui:Button.Icon>
+                                                    </ui:Button>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </ui:Card>
+                        </StackPanel>
+
+                        <TextBlock Style="{StaticResource ValidationText}" Text="{Binding ValidationText}" Margin="4,0,0,0" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Clients that received an IP -->
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="PeopleList24" Margin="0,0,6,0" />
+                        <TextBlock Text="{l:T 'Leases'}" />
+                        <Border CornerRadius="8" Padding="6,0" Margin="6,0,0,0" VerticalAlignment="Center"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                Visibility="{Binding Leases.ActiveCount, Converter={StaticResource ZeroToCollapsed}}">
+                            <TextBlock Text="{Binding Leases.ActiveCount}" FontSize="11"
+                                       Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                        </Border>
+                    </StackPanel>
+                </TabItem.Header>
+                <views:LeasesView DataContext="{Binding Leases}" Margin="0,8,0,0" />
+            </TabItem>
+        </TabControl>
+    </Grid>
 </Page>

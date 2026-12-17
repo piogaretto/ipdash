@@ -4,19 +4,19 @@
       xmlns:l="clr-namespace:IpDash.App.Localization"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="{l:T 'Adaptadores'}">
-    <Grid Margin="32,24,32,24">
+    <Grid Margin="20,14,20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="340" />
-            <ColumnDefinition Width="24" />
+            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="16" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- Header -->
-        <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
+        <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,12">
             <ui:Button DockPanel.Dock="Right" Content="{l:T 'Actualizar'}" Command="{Binding RefreshCommand}" VerticalAlignment="Center">
                 <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" /></ui:Button.Icon>
             </ui:Button>
@@ -32,8 +32,8 @@
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="Transparent" BorderThickness="0">
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                    <Setter Property="Padding" Value="12,10" />
-                    <Setter Property="Margin" Value="0,0,0,6" />
+                    <Setter Property="Padding" Value="10,6" />
+                    <Setter Property="Margin" Value="0,0,0,4" />
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 </Style>
             </ListBox.ItemContainerStyle>
@@ -87,7 +87,7 @@
                             IsOpen="{Binding HasStatus, Mode=TwoWay}" IsClosable="True" Margin="0,0,0,12" />
 
                 <!-- Current state + quick actions -->
-                <ui:Card Margin="0,0,0,12" Padding="20">
+                <ui:Card Margin="0,0,0,8" Padding="14">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <ui:Button Content="{l:T 'Deshacer'}" Command="{Binding UndoCommand}" Margin="0,0,8,0"
@@ -108,7 +108,7 @@
                 </ui:Card>
 
                 <!-- One-click profiles -->
-                <ui:Card Margin="0,0,0,12" Padding="20">
+                <ui:Card Margin="0,0,0,8" Padding="14">
                     <StackPanel>
                         <TextBlock Style="{StaticResource CardTitle}" Text="{l:T 'Perfiles rápidos'}" />
                         <TextBlock Style="{StaticResource CardSubtitle}"
@@ -173,12 +173,12 @@
                     </StackPanel>
                 </ui:Card>
 
-                <ui:Card Margin="0,0,0,12" Padding="20">
+                <ui:Card Margin="0,0,0,8" Padding="14">
                     <StackPanel>
                         <TextBlock Style="{StaticResource CardTitle}" Text="{l:T 'Configuración IPv4'}" />
                         <TextBlock Style="{StaticResource CardSubtitle}" Text="{l:T 'Automática pide la IP a un servidor DHCP; manual la fija vos.'}" />
 
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <RadioButton Content="{l:T 'Automática (DHCP)'}" GroupName="mode" IsChecked="{Binding UseDhcp}" Margin="0,0,24,0" />
                             <RadioButton Content="{l:T 'Manual (IP fija)'}" GroupName="mode" IsChecked="{Binding UseStatic}" />
                         </StackPanel>
@@ -262,7 +262,7 @@
 
                         <TextBlock Style="{StaticResource ValidationText}" Text="{Binding ValidationText}" Margin="0,12,0,0" />
 
-                        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                             <ui:Button Appearance="Primary" Content="{l:T 'Aplicar'}" Command="{Binding ApplyCommand}" MinWidth="120">
                                 <ui:Button.Icon><ui:SymbolIcon Symbol="Checkmark24" /></ui:Button.Icon>
                             </ui:Button>

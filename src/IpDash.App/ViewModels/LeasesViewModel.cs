@@ -33,6 +33,7 @@ public partial class LeasesViewModel : ObservableObject
     [ObservableProperty] private LeaseRow? _selectedLease;
     [ObservableProperty] private bool _showInactive;
     [ObservableProperty] private string _summary = "";
+    [ObservableProperty] private int _activeCount;
 
     public LeasesViewModel(LeaseStore store, DhcpViewModel dhcp)
     {
@@ -74,6 +75,7 @@ public partial class LeasesViewModel : ObservableObject
         }
         SelectedLease = Leases.FirstOrDefault(r => r.Ip == selectedIp);
         var bound = all.Count(l => l.State == LeaseState.Bound && l.IsActive(now));
+        ActiveCount = bound;
         Summary = L.T("{0} activo(s), {1} registro(s) en total", bound, all.Count);
     }
 

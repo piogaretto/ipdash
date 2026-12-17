@@ -49,6 +49,7 @@ public sealed class MainViewModel
         Scanner.UpdateAdapters([.. Adapters.Adapters]);
         Dhcp.AdaptersModified += (_, _) => Adapters.Refresh();
         Leases = new LeasesViewModel(leases, Dhcp);
+        Dhcp.Leases = Leases;
 
         if (folderWarning is not null) Log.Add(folderWarning);
         if (!IsAdmin) Log.Add(L.T("La app no tiene permisos de administrador: no podrá cambiar IPs ni servir DHCP."));

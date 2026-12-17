@@ -7,7 +7,7 @@
                  xmlns:tray="http://schemas.lepo.co/wpfui/2022/xaml/tray"
                  Title="{l:T 'IpDash'}"
                  Icon="pack://application:,,,/Assets/IpDash.png"
-                 Width="1180" Height="780" MinWidth="900" MinHeight="600"
+                 Width="1000" Height="660" MinWidth="720" MinHeight="500"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
@@ -34,7 +34,7 @@
 
         <ui:NavigationView x:Name="Navigation" Grid.Row="1"
                            PaneDisplayMode="Left"
-                           OpenPaneLength="230"
+                           OpenPaneLength="200"
                            IsBackButtonVisible="Collapsed"
                            IsPaneToggleVisible="True"
                            FrameMargin="0">
@@ -44,9 +44,6 @@
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="{l:T 'Servidor DHCP'}" TargetPageType="{x:Type views:DhcpPage}">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Server24" /></ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
-                <ui:NavigationViewItem Content="{l:T 'Leases'}" TargetPageType="{x:Type views:LeasesPage}">
-                    <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="PeopleList24" /></ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="{l:T 'Escáner de red'}" TargetPageType="{x:Type views:ScannerPage}">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Radar20" /></ui:NavigationViewItem.Icon>
@@ -66,7 +63,7 @@
             </ui:NavigationView.FooterMenuItems>
 
             <ui:NavigationView.PaneFooter>
-                <StackPanel Margin="16,8,16,16">
+                <StackPanel Margin="14,6,14,10">
                     <!-- DHCP server state, always visible -->
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                         <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">

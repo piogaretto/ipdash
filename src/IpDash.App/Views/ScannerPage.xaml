@@ -8,7 +8,7 @@
     <Page.Resources>
         <local:ZeroToVisibleConverter x:Key="ZeroToVisible" />
     </Page.Resources>
-    <Grid Margin="32,24,32,24">
+    <Grid Margin="20,14,20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -17,13 +17,13 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Margin="0,0,0,16">
+        <StackPanel Margin="0,0,0,10">
             <TextBlock Style="{StaticResource PageTitle}" Text="{l:T 'Escáner de red'}" />
             <TextBlock Style="{StaticResource CardSubtitle}" Margin="0,4,0,0" Text="{Binding Summary}" />
         </StackPanel>
 
         <!-- Scan controls -->
-        <ui:Card Grid.Row="1" Padding="20" Margin="0,0,0,12">
+        <ui:Card Grid.Row="1" Padding="14" Margin="0,0,0,12">
             <StackPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>

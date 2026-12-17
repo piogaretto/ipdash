@@ -2,6 +2,14 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones según [SemVer](https://semver.org/lang/es/).
 
+## [0.5.0]
+
+### Interfaz
+- Más compacta: se usa cómoda sin maximizar (ventana inicial 1000×660, mínimo 720×500).
+- El menú lateral se pliega a íconos cuando la ventana es angosta.
+- Los leases pasan a estar dentro de **Servidor DHCP**, en la pestaña *Leases* junto a *Configuración*, con un contador de equipos activos. Al iniciar el servidor se muestra esa pestaña.
+- El formulario del servidor DHCP ocupa menos: rango, máscara y gateway en una sola fila; DNS, duración y dominio en otra.
+
 ## [0.4.0]
 
 Primera versión pública (beta).
@@ -31,4 +39,5 @@ Primera versión pública (beta).
 - CodeQL, Dependabot, auditoría de dependencias, SBOM, checksums y atestación de procedencia en cada build.
 - Ver [SECURITY.md](SECURITY.md).
 
+[0.5.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.5.0-beta.1
 [0.4.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.4.0-beta.2

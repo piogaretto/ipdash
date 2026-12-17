@@ -12,13 +12,13 @@
         </Style>
     </Page.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="32,24,32,32" MaxWidth="900" HorizontalAlignment="Left">
+        <StackPanel Margin="20,14,20,16" MaxWidth="900" HorizontalAlignment="Left">
             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                 <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="32" Margin="0,0,12,0" Filled="True"
                                Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
                 <TextBlock Style="{StaticResource PageTitle}" Text="{l:T 'Privacidad y seguridad'}" />
             </StackPanel>
-            <TextBlock Style="{StaticResource CardSubtitle}" Margin="0,0,0,20"
+            <TextBlock Style="{StaticResource CardSubtitle}" Margin="0,0,0,12"
                        Text="{l:T 'Qué hace IpDash con tu equipo y tu red, y cómo se protege.'}" />
 
             <ui:CardControl Margin="0,0,0,8">

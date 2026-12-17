@@ -49,6 +49,12 @@ public partial class DhcpViewModel : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasStatus))] private Wpf.Ui.Controls.InfoBarSeverity _statusSeverity;
     [ObservableProperty] private string _validationText = "";
 
+    /// <summary>0 = configuration, 1 = leases. Jumps to the leases once the server starts.</summary>
+    [ObservableProperty] private int _selectedTab;
+
+    /// <summary>The leases table shown inside the DHCP page.</summary>
+    public LeasesViewModel? Leases { get; set; }
+
     public bool HasStatus
     {
         get => Status.Length > 0;
@@ -196,6 +202,7 @@ public partial class DhcpViewModel : ObservableObject
             server.Start();
             _server = server;
             IsRunning = true;
+            SelectedTab = 1;
             SetStatus(L.T("Sirviendo DHCP en \"{0}\" ({1} – {2}).", SelectedAdapter!.Name, config.PoolStart, config.PoolEnd), Wpf.Ui.Controls.InfoBarSeverity.Success);
         }
         catch (Exception ex)

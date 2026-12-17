@@ -38,6 +38,13 @@ public partial class MainWindow : FluentWindow
             _loadingLanguage = false;
         };
 
+        // Narrow window: fold the menu to icons so the content keeps its room.
+        SizeChanged += (_, e) =>
+        {
+            var wide = e.NewSize.Width >= 940;
+            if (e.PreviousSize.Width == 0 || (e.PreviousSize.Width >= 940) != wide) Navigation.IsPaneOpen = wide;
+        };
+
         _vm.Adapters.AdaptersChanged += (_, _) => BuildTrayMenu();
         _vm.Adapters.Profiles.CollectionChanged += (_, _) => BuildTrayMenu();
         _vm.Dhcp.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(DhcpViewModel.IsRunning)) BuildTrayMenu(); };
@@ -188,7 +195,6 @@ public partial class MainWindow : FluentWindow
             {
                 nameof(AdaptersPage) => vm.Adapters,
                 nameof(DhcpPage) => vm.Dhcp,
-                nameof(LeasesPage) => vm.Leases,
                 nameof(ScannerPage) => vm.Scanner,
                 nameof(DiagnosticsPage) => vm.Diagnostics,
                 nameof(LogPage) => vm.Log,

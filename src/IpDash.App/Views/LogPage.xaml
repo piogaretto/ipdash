@@ -4,13 +4,13 @@
       xmlns:l="clr-namespace:IpDash.App.Localization"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="{l:T 'Registro'}">
-    <Grid Margin="32,24,32,24">
+    <Grid Margin="20,14,20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <DockPanel Margin="0,0,0,16">
+        <DockPanel Margin="0,0,0,10">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <ui:Button Content="{l:T 'Copiar'}" Command="{Binding CopyCommand}" Margin="0,0,8,0">
                     <ui:Button.Icon><ui:SymbolIcon Symbol="Copy24" /></ui:Button.Icon>
