@@ -10,7 +10,9 @@
     <AssemblyName>IpDash</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\IpDash.ico</ApplicationIcon>
-    <Version>0.1.0</Version>
+    <Version>0.4.0</Version>
+    <!-- No "+commit" suffix in the version shown to users. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>IpDash</Product>
     <!-- Lets the project compile on Linux/macOS (e.g. CI); running still needs Windows. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>

@@ -18,7 +18,7 @@ Interfaz Fluent (estilo Windows 11) con [WPF-UI](https://github.com/lepoco/wpfui
 Próximamente en Microsoft Store (sin aviso de SmartScreen). Ver [docs/microsoft-store.md](docs/microsoft-store.md).
 
 Cada push a `main` compila `IpDash.exe` en GitHub Actions (pestaña **Actions** → último run → artifact `IpDash-win-x64`).
-Los tags `v*` publican el `.exe` y el `.msix` en **Releases**. El `.exe` es un único ejecutable, no necesita instalar .NET, pero como no está firmado Windows muestra el aviso de SmartScreen ("Más información" → "Ejecutar de todas formas").
+Las versiones se publican en [Releases](https://github.com/piogaretto/ipdash/releases) con el `.exe`, el `.msix`, SBOM y checksums. El `.exe` es un único ejecutable, no necesita instalar .NET, pero como no está firmado Windows muestra el aviso de SmartScreen ("Más información" → "Ejecutar de todas formas").
 
 La app pide permisos de administrador al abrir: los necesita para cambiar la configuración de red y para escuchar en el puerto UDP 67.
 
@@ -67,3 +67,9 @@ La configuración y los leases se guardan en `%ProgramData%\IpDash\`.
 ## Licencia
 
 [MIT](LICENSE)
+
+## Publicar una versión
+
+1. Actualizá `<Version>` en `src/IpDash.App/IpDash.App.csproj` y agregá la sección en [CHANGELOG.md](CHANGELOG.md).
+2. Creá y subí el tag: `git tag v0.5.0 && git push origin v0.5.0` (con sufijo, por ejemplo `v0.5.0-beta.1`, sale como pre-release).
+3. GitHub Actions compila, prueba y publica la release con el `.exe`, el `.msix`, el SBOM, los checksums y la atestación.

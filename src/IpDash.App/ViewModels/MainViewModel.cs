@@ -23,7 +23,9 @@ public sealed class MainViewModel
 
     public string VersionText => L.T("IpDash v{0} · Licencia MIT", Version);
 
-    public string Version { get; } = typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "";
+    public string Version { get; } =
+        (System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(MainViewModel).Assembly)
+            ?.InformationalVersion ?? "").Split('+')[0];
 
     public MainViewModel()
     {

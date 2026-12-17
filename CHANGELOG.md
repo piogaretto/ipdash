@@ -1,0 +1,34 @@
+# Cambios
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones según [SemVer](https://semver.org/lang/es/).
+
+## [0.4.0]
+
+Primera versión pública (beta).
+
+### Servidor DHCP
+- Rango, máscara, gateway, DNS, dominio, duración del lease y reservas por MAC.
+- Tabla de leases en vivo, reservar una IP desde un lease y registro de DISCOVER/OFFER/REQUEST/ACK.
+- Detección de conflictos por ping antes de ofrecer una IP; regla del Firewall de Windows automática.
+- Botón para poner la IP fija del servidor en el adaptador y sugerencia de rango.
+
+### Cambio de IP
+- IP fija o DHCP, máscara, gateway y DNS por adaptador.
+- Perfiles de un clic, "Volver a DHCP", "Deshacer", autocompletado de máscara/gateway, DNS predefinidos y aviso si la IP ya está en uso.
+- Ícono en la bandeja para cambiar de perfil sin abrir la ventana.
+
+### Herramientas
+- Escáner de red: ping + ARP, nombre, MAC, fabricante (lista IEEE opcional), latencia y puertos comunes; exportar a CSV.
+- Diagnóstico: ping, traceroute, consulta DNS contra cualquier servidor y test de puertos TCP.
+
+### Interfaz
+- Diseño Fluent (Windows 11) con tema claro/oscuro automático.
+- Español e inglés.
+
+### Seguridad
+- Toda entrada de red tratada como no confiable, con límites y fuzzing de los parsers DHCP y DNS.
+- Validación estricta de IP antes de `netsh`, herramientas del sistema por ruta absoluta, carpeta de datos solo para administradores.
+- CodeQL, Dependabot, auditoría de dependencias, SBOM, checksums y atestación de procedencia en cada build.
+- Ver [SECURITY.md](SECURITY.md).
+
+[0.4.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.4.0-beta.1

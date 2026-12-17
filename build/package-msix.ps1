@@ -9,6 +9,7 @@
 #>
 param(
     [string]$Version = "0.1.0.0",
+    [string]$AppVersion = "",
     [string]$IdentityName = $(if ($env:STORE_IDENTITY_NAME) { $env:STORE_IDENTITY_NAME } else { "IpDash.Dev" }),
     [string]$Publisher = $(if ($env:STORE_PUBLISHER) { $env:STORE_PUBLISHER } else { "CN=IpDash Dev" }),
     [string]$PublisherDisplayName = $(if ($env:STORE_PUBLISHER_DISPLAY_NAME) { $env:STORE_PUBLISHER_DISPLAY_NAME } else { "IpDash" }),
@@ -24,8 +25,10 @@ $layout = Join-Path $root "$OutDir/msix-layout"
 Remove-Item $layout -Recurse -Force -ErrorAction SilentlyContinue
 
 # Self-contained folder publish (not single-file: MSIX already ships every file).
+$versionArgs = @()
+if ($AppVersion) { $versionArgs = @("-p:Version=$AppVersion") }
 dotnet publish (Join-Path $root "src/IpDash.App") -c Release -r win-x64 --self-contained true `
-    -p:PublishSingleFile=false -p:DebugType=none -o $layout
+    -p:PublishSingleFile=false -p:DebugType=none @versionArgs -o $layout
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish falló." }
 
 Copy-Item (Join-Path $PSScriptRoot "msix/Images") (Join-Path $layout "Images") -Recurse
