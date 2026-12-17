@@ -9,6 +9,7 @@
     <RootNamespace>IpDash.App</RootNamespace>
     <AssemblyName>IpDash</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\IpDash.ico</ApplicationIcon>
     <Version>0.1.0</Version>
     <Product>IpDash</Product>
     <!-- Lets the project compile on Linux/macOS (e.g. CI); running still needs Windows. -->
@@ -18,6 +19,10 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\IpDash.png" />
   </ItemGroup>
 
   <ItemGroup>

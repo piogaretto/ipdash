@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Template: build/package-msix.ps1 replaces the $TOKENS$ with the values from Partner Center. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap rescap">
+
+  <Identity Name="$IDENTITY_NAME$"
+            Publisher="$PUBLISHER$"
+            Version="$VERSION$"
+            ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>IpDash</DisplayName>
+    <PublisherDisplayName>$PUBLISHER_DISPLAY_NAME$</PublisherDisplayName>
+    <Logo>Images\StoreLogo.png</Logo>
+    <Description>Servidor DHCP configurable y cambio rápido de IP, máscara, gateway y DNS en Windows.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="es-ES" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application Id="IpDash" Executable="IpDash.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="IpDash"
+                          Description="Servidor DHCP y configuración de IP"
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Images\Square150x150Logo.png"
+                          Square44x44Logo="Images\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Images\Wide310x150Logo.png" Square310x310Logo="Images\Square310x310Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <!-- The app manifest requests administrator rights: needed for netsh and for UDP port 67. -->
+    <rescap:Capability Name="allowElevation" />
+  </Capabilities>
+</Package>

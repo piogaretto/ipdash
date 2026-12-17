@@ -9,8 +9,10 @@ Interfaz Fluent (estilo Windows 11) con [WPF-UI](https://github.com/lepoco/wpfui
 
 ## Descargar
 
+Próximamente en Microsoft Store (sin aviso de SmartScreen). Ver [docs/microsoft-store.md](docs/microsoft-store.md).
+
 Cada push a `main` compila `IpDash.exe` en GitHub Actions (pestaña **Actions** → último run → artifact `IpDash-win-x64`).
-Los tags `v*` publican el `.exe` en **Releases**. Es un único ejecutable, no necesita instalar .NET.
+Los tags `v*` publican el `.exe` y el `.msix` en **Releases**. El `.exe` es un único ejecutable, no necesita instalar .NET, pero como no está firmado Windows muestra el aviso de SmartScreen ("Más información" → "Ejecutar de todas formas").
 
 La app pide permisos de administrador al abrir: los necesita para cambiar la configuración de red y para escuchar en el puerto UDP 67.
 
@@ -48,6 +50,10 @@ La configuración y los leases se guardan en `%ProgramData%\IpDash\`.
 - Un solo rango (scope) a la vez, solo IPv4.
 - Las respuestas a clientes nuevos van por broadcast (funciona con todos los clientes DHCP).
 - No reemplaza a un servidor DHCP de producción; está pensado para laboratorio, configuración de equipos y redes chicas.
+
+## Privacidad
+
+IpDash no recopila datos. Ver [PRIVACY.md](PRIVACY.md).
 
 ## Licencia
 

@@ -4,6 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:views="clr-namespace:IpDash.App.Views"
                  Title="IpDash"
+                 Icon="pack://application:,,,/Assets/IpDash.png"
                  Width="1180" Height="780" MinWidth="900" MinHeight="600"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
@@ -17,7 +18,7 @@
 
         <ui:TitleBar Grid.Row="0" Title="IpDash · Red y DHCP">
             <ui:TitleBar.Icon>
-                <ui:SymbolIcon Symbol="Router24" />
+                <ui:ImageIcon Source="pack://application:,,,/Assets/IpDash.png" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
