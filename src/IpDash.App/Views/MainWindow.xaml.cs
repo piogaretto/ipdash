@@ -137,8 +137,8 @@ public partial class MainWindow : FluentWindow
         _vm.Save();
         var answer = System.Windows.MessageBox.Show(
             L.T("El idioma se aplica al reiniciar IpDash. ¿Reiniciar ahora?"), "IpDash",
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (answer != MessageBoxResult.Yes || Environment.ProcessPath is not { } exe) return;
+            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+        if (answer != System.Windows.MessageBoxResult.Yes || Environment.ProcessPath is not { } exe) return;
         _exitRequested = true;
         _restartPath = exe;
         Close();
