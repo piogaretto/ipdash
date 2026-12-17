@@ -85,10 +85,90 @@
                 <ui:InfoBar Title="" Message="{Binding Status}" Severity="{Binding StatusSeverity}"
                             IsOpen="{Binding HasStatus, Mode=TwoWay}" IsClosable="True" Margin="0,0,0,12" />
 
+                <!-- Current state + quick actions -->
+                <ui:Card Margin="0,0,0,12" Padding="20">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:Button Content="Deshacer" Command="{Binding UndoCommand}" Margin="0,0,8,0"
+                                       ToolTip="Volver a la configuración que tenía antes del último cambio"
+                                       Visibility="{Binding CanUndo, Converter={StaticResource BoolToVis}}">
+                                <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowUndo24" /></ui:Button.Icon>
+                            </ui:Button>
+                            <ui:Button Content="Volver a DHCP" Command="{Binding SwitchToDhcpCommand}"
+                                       ToolTip="Pedir la IP y los DNS automáticamente">
+                                <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" /></ui:Button.Icon>
+                            </ui:Button>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{Binding SelectedAdapter.Name, FallbackValue='Sin adaptador'}" />
+                            <TextBlock Style="{StaticResource CardSubtitle}" Margin="0" Text="{Binding SelectedSummary}" />
+                        </StackPanel>
+                    </DockPanel>
+                </ui:Card>
+
+                <!-- One-click profiles -->
                 <ui:Card Margin="0,0,0,12" Padding="20">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource CardTitle}" Text="{Binding SelectedAdapter.Name, FallbackValue='Sin adaptador'}" />
-                        <TextBlock Style="{StaticResource CardSubtitle}" Margin="0" Text="{Binding SelectedSummary}" />
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Perfiles rápidos" />
+                        <TextBlock Style="{StaticResource CardSubtitle}"
+                                   Text="Un clic aplica el perfil al adaptador elegido. Clic derecho para eliminarlo." />
+                        <TextBlock Style="{StaticResource CardSubtitle}" Margin="0,0,0,8"
+                                   Text="Todavía no tenés perfiles: completá la configuración de abajo y guardala con un nombre.">
+                            <TextBlock.Visibility>
+                                <Binding Path="Profiles.Count">
+                                    <Binding.Converter><local:ZeroToVisibleConverter xmlns:local="clr-namespace:IpDash.App.Views" /></Binding.Converter>
+                                </Binding>
+                            </TextBlock.Visibility>
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding Profiles}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <ui:Button Margin="0,0,8,8" Padding="14,8" MinWidth="140" HorizontalContentAlignment="Left"
+                                               Command="{Binding DataContext.QuickApplyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                               CommandParameter="{Binding}">
+                                        <ui:Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="Eliminar perfil"
+                                                          Command="{Binding PlacementTarget.Tag.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                          CommandParameter="{Binding}" />
+                                            </ContextMenu>
+                                        </ui:Button.ContextMenu>
+                                        <ui:Button.Tag>
+                                            <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                        </ui:Button.Tag>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="{Binding Address}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding UseDhcp}" Value="True">
+                                                                <Setter Property="Text" Value="DHCP" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </ui:Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:TextBox Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}"
+                                        PlaceholderText="Nombre para guardar la configuración de abajo (ej. Casa, Router)" />
+                            <ui:Button Grid.Column="1" Content="Guardar perfil" Margin="8,0,0,0" Command="{Binding SaveProfileCommand}">
+                                <ui:Button.Icon><ui:SymbolIcon Symbol="Save24" /></ui:Button.Icon>
+                            </ui:Button>
+                        </Grid>
                     </StackPanel>
                 </ui:Card>
 
@@ -171,6 +251,14 @@
                             </StackPanel>
                         </Grid>
 
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="Rápido:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <ui:Button Appearance="Transparent" Padding="8,4" Content="Cloudflare" Command="{Binding SetDnsPresetCommand}" CommandParameter="1.1.1.1,1.0.0.1" />
+                            <ui:Button Appearance="Transparent" Padding="8,4" Content="Google" Command="{Binding SetDnsPresetCommand}" CommandParameter="8.8.8.8,8.8.4.4" />
+                            <ui:Button Appearance="Transparent" Padding="8,4" Content="Quad9" Command="{Binding SetDnsPresetCommand}" CommandParameter="9.9.9.9,149.112.112.112" />
+                        </StackPanel>
+
                         <TextBlock Style="{StaticResource ValidationText}" Text="{Binding ValidationText}" Margin="0,12,0,0" />
 
                         <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
@@ -183,37 +271,6 @@
                     </StackPanel>
                 </ui:Card>
 
-                <ui:Card Padding="20">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource CardTitle}" Text="Perfiles" />
-                        <TextBlock Style="{StaticResource CardSubtitle}"
-                                   Text="Guardá configuraciones que usás seguido (casa, oficina, laboratorio) y cargalas con un clic." />
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" />
-                            <ui:Button Grid.Column="1" Content="Cargar" Margin="8,0,0,0" Command="{Binding LoadProfileCommand}">
-                                <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowDownload24" /></ui:Button.Icon>
-                            </ui:Button>
-                            <ui:Button Grid.Column="2" Margin="8,0,0,0" ToolTip="Eliminar perfil" Command="{Binding DeleteProfileCommand}">
-                                <ui:Button.Icon><ui:SymbolIcon Symbol="Delete24" /></ui:Button.Icon>
-                            </ui:Button>
-                        </Grid>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ui:TextBox Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Nombre del perfil" />
-                            <ui:Button Grid.Column="1" Content="Guardar actual" Margin="8,0,0,0" Command="{Binding SaveProfileCommand}">
-                                <ui:Button.Icon><ui:SymbolIcon Symbol="Save24" /></ui:Button.Icon>
-                            </ui:Button>
-                        </Grid>
-                    </StackPanel>
-                </ui:Card>
             </StackPanel>
         </ScrollViewer>
     </Grid>

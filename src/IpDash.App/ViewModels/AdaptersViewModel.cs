@@ -94,6 +94,7 @@ public partial class AdaptersViewModel : ObservableObject
         if (name.Length == 0) { SetStatus("Escribí un nombre para el perfil.", true); return; }
         var profile = EditorProfile();
         profile.Name = name;
+        // A DHCP profile keeps the DNS choice; a static one never takes DNS from DHCP.
         var errors = profile.Validate();
         if (errors.Count > 0) { SetStatus(string.Join("\n", errors), true); return; }
 
@@ -106,24 +107,93 @@ public partial class AdaptersViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void DeleteProfile()
+    private void DeleteProfile(IpProfile? profile)
     {
-        if (SelectedProfile is null) return;
-        var name = SelectedProfile.Name;
-        Profiles.Remove(SelectedProfile);
+        profile ??= SelectedProfile;
+        if (profile is null) return;
+        Profiles.Remove(profile);
         PersistProfiles();
-        SetStatus($"Perfil \"{name}\" eliminado.");
+        SetStatus($"Perfil \"{profile.Name}\" eliminado.");
+    }
+
+    /// <summary>Applies what is in the editor.</summary>
+    [RelayCommand]
+    private Task ApplyAsync() => SelectedAdapter is { } a ? ApplyProfileAsync(a, EditorProfile()) : Task.CompletedTask;
+
+    /// <summary>One click: applies a saved profile straight to the selected adapter.</summary>
+    [RelayCommand]
+    private async Task QuickApplyAsync(IpProfile? profile)
+    {
+        if (profile is null || SelectedAdapter is not { } a) return;
+        LoadEditor(profile);
+        await ApplyProfileAsync(a, profile.Clone(), profile.Name);
     }
 
     [RelayCommand]
-    private async Task ApplyAsync()
+    private async Task SwitchToDhcpAsync()
     {
-        if (SelectedAdapter is null) return;
-        var adapter = SelectedAdapter;
-        var profile = EditorProfile();
+        if (SelectedAdapter is not { } a) return;
+        var dhcp = new IpProfile { UseDhcp = true, DnsFromDhcp = true };
+        LoadEditor(dhcp);
+        await ApplyProfileAsync(a, dhcp);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private async Task UndoAsync()
+    {
+        if (_undo is not { } undo) return;
+        var adapter = Adapters.FirstOrDefault(x => x.Id == undo.AdapterId);
+        if (adapter is null) { SetStatus("El adaptador ya no está disponible.", true); return; }
+        SelectedAdapter = adapter;
+        LoadEditor(undo.Profile);
+        await ApplyProfileAsync(adapter, undo.Profile, "configuración anterior", recordUndo: false);
+        _undo = null;
+        OnPropertyChanged(nameof(CanUndo));
+        UndoCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand]
+    private void SetDnsPreset(string? preset)
+    {
+        var parts = (preset ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0) return;
+        DnsFromDhcp = false;
+        Dns1 = parts[0];
+        Dns2 = parts.ElementAtOrDefault(1) ?? "";
+    }
+
+    private (string AdapterId, IpProfile Profile)? _undo;
+    public bool CanUndo => _undo is not null && !IsBusy;
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanUndo));
+        UndoCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task ApplyProfileAsync(AdapterInfo adapter, IpProfile profile, string? label = null, bool recordUndo = true)
+    {
         var errors = profile.Validate();
         if (errors.Count > 0) { SetStatus(string.Join("\n", errors), true); return; }
 
+        if (!profile.UseDhcp && IpUtil.TryParse(profile.Address, out var ip)
+            && adapter.Addresses.All(x => x.Address != ip.ToString()))
+        {
+            SetStatus($"Verificando que {ip} esté libre…");
+            IsBusy = true;
+            var inUse = await IpConflictDetector.IsInUseAsync(ip);
+            IsBusy = false;
+            if (inUse && System.Windows.MessageBox.Show(
+                    $"Otro equipo ya responde en {ip}. Si la usás puede haber un conflicto de IP.\n\n¿Aplicar de todas formas?",
+                    "IpDash", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning)
+                != System.Windows.MessageBoxResult.Yes)
+            {
+                SetStatus($"Cancelado: {ip} está en uso en la red.", Wpf.Ui.Controls.InfoBarSeverity.Warning);
+                return;
+            }
+        }
+
+        var previous = adapter.ToProfile();
         IsBusy = true;
         SetStatus("Aplicando…");
         try
@@ -132,7 +202,9 @@ public partial class AdaptersViewModel : ObservableObject
             var summary = profile.UseDhcp
                 ? "DHCP"
                 : $"{profile.Address} / {profile.SubnetMask}, gw {(string.IsNullOrWhiteSpace(profile.Gateway) ? "ninguno" : profile.Gateway)}";
+            if (label is not null) summary = $"{label} ({summary})";
             _log.Add($"Adaptador \"{adapter.Name}\" → {summary}");
+            if (recordUndo) _undo = (adapter.Id, previous);
             // Windows takes a moment to report the new address (longer when waiting for a DHCP lease).
             await Task.Delay(profile.UseDhcp ? 3000 : 1000);
             Refresh();
@@ -147,6 +219,32 @@ public partial class AdaptersViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    // Fills mask and gateway while the user types the IP, until they edit the gateway themselves.
+    private bool _gatewayAuto;
+    private bool _fillingGateway;
+
+    partial void OnAddressChanged(string value)
+    {
+        if (_loadingEditor || !IpUtil.TryParse(value, out var ip)) return;
+        if (!IpUtil.TryParse(SubnetMask, out var mask) || !IpUtil.IsValidMask(mask))
+        {
+            SubnetMask = "255.255.255.0";
+            mask = IpUtil.Parse(SubnetMask);
+        }
+        if (string.IsNullOrWhiteSpace(Gateway) || _gatewayAuto)
+        {
+            _fillingGateway = true;
+            Gateway = IpConflictDetector.SuggestGateway(ip, mask)?.ToString() ?? "";
+            _fillingGateway = false;
+            _gatewayAuto = true;
+        }
+    }
+
+    partial void OnGatewayChanged(string value)
+    {
+        if (!_fillingGateway) _gatewayAuto = false;
     }
 
     private static readonly HashSet<string> EditorFields =
@@ -168,8 +266,12 @@ public partial class AdaptersViewModel : ObservableObject
             a.Mac.Length > 0 ? a.Mac : "",
         }.Where(x => x.Length > 0));
 
+    private bool _loadingEditor;
+
     private void LoadEditor(IpProfile p)
     {
+        _loadingEditor = true;
+        _gatewayAuto = false;
         UseDhcp = p.UseDhcp;
         Address = p.Address;
         SubnetMask = p.SubnetMask;
@@ -177,6 +279,7 @@ public partial class AdaptersViewModel : ObservableObject
         Dns1 = p.DnsServers.ElementAtOrDefault(0) ?? "";
         Dns2 = p.DnsServers.ElementAtOrDefault(1) ?? "";
         DnsFromDhcp = p.DnsFromDhcp;
+        _loadingEditor = false;
     }
 
     private IpProfile EditorProfile() => new()

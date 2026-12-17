@@ -98,3 +98,62 @@ public class CoreTests
         Directory.Delete(Path.GetDirectoryName(path)!, true);
     }
 }
+
+public class ScanTests
+{
+    [Theory]
+    [InlineData("192.168.1.0/24", "192.168.1.1", "192.168.1.254")]
+    [InlineData("10.0.0.5-10.0.0.9", "10.0.0.5", "10.0.0.9")]
+    [InlineData("192.168.1.10-50", "192.168.1.10", "192.168.1.50")]
+    [InlineData("172.16.0.7", "172.16.0.7", "172.16.0.7")]
+    public void Ranges_parse(string text, string first, string last)
+    {
+        Assert.True(IpDash.Core.Scan.NetworkScanner.TryParseRange(text, out var a, out var b, out _));
+        Assert.Equal(first, IpUtil.ToAddress(a).ToString());
+        Assert.Equal(last, IpUtil.ToAddress(b).ToString());
+    }
+
+    [Theory]
+    [InlineData("10.0.0.0/8")]
+    [InlineData("10.0.0.9-10.0.0.1")]
+    [InlineData("hola")]
+    public void Bad_ranges_fail(string text) =>
+        Assert.False(IpDash.Core.Scan.NetworkScanner.TryParseRange(text, out _, out _, out _));
+
+    [Fact]
+    public void Suggested_range_caps_large_subnets()
+    {
+        Assert.Equal("192.168.1.0/24", IpDash.Core.Scan.NetworkScanner.SuggestRange("192.168.1.37", "255.255.255.0"));
+        Assert.Equal("10.20.16.0/20", IpDash.Core.Scan.NetworkScanner.SuggestRange("10.20.30.40", "255.0.0.0"));
+    }
+
+    [Fact]
+    public void Oui_csv_lookup()
+    {
+        var db = new IpDash.Core.Scan.OuiDatabase(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".csv"));
+        db.Load("Registry,Assignment,Organization Name,Organization Address\r\nMA-L,001A2B,\"Acme, Inc.\",\"Street 1\"\r\n");
+        Assert.Equal("Acme, Inc.", db.Lookup("00:1A:2B:33:44:55"));
+        Assert.Equal("", db.Lookup("00:11:22:33:44:55"));
+        Assert.Equal("(MAC aleatoria / local)", db.Lookup("DA:11:22:33:44:55"));
+    }
+
+    [Fact]
+    public void Gateway_suggestion()
+    {
+        Assert.Equal("192.168.5.1", IpConflictDetector.SuggestGateway(IPAddress.Parse("192.168.5.20"), IPAddress.Parse("255.255.255.0"))!.ToString());
+        Assert.Null(IpConflictDetector.SuggestGateway(IPAddress.Parse("192.168.5.1"), IPAddress.Parse("255.255.255.0")));
+    }
+}
+
+public class ScannerIntegrationTests
+{
+    [Fact]
+    public async Task Finds_this_computer()
+    {
+        var found = new List<IpDash.Core.Scan.ScanResult>();
+        var options = new IpDash.Core.Scan.ScanOptions { ResolveNames = false, PingTimeoutMs = 300, LocalAddresses = ["127.0.0.1"] };
+        var first = IpUtil.ToUInt32(IPAddress.Parse("127.0.0.1"));
+        await new IpDash.Core.Scan.NetworkScanner().ScanAsync(first, first + 1, options, r => { lock (found) found.Add(r); });
+        Assert.Contains(found, r => r.Ip == "127.0.0.1" && r.IsThisComputer);
+    }
+}

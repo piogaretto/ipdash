@@ -38,6 +38,9 @@
                 <ui:NavigationViewItem Content="Leases" TargetPageType="{x:Type views:LeasesPage}">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="PeopleList24" /></ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Escáner de red" TargetPageType="{x:Type views:ScannerPage}">
+                    <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Radar20" /></ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Registro" TargetPageType="{x:Type views:LogPage}">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="TextBulletListLtr24" /></ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>

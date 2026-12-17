@@ -3,7 +3,8 @@
 App de escritorio para Windows que junta dos cosas que suelen requerir varias ventanas o comandos:
 
 - **Servidor DHCP** configurable: rango de IPs, máscara, gateway, DNS, dominio, duración del lease y reservas por MAC. Muestra los leases en vivo y un registro de cada DISCOVER / OFFER / REQUEST / ACK.
-- **Cambio rápido de IP** en cualquier adaptador: IP fija, máscara, gateway y DNS, o volver a DHCP con un clic. Se pueden guardar perfiles ("Casa", "Laboratorio", etc.).
+- **Cambio rápido de IP** en cualquier adaptador: IP fija, máscara, gateway y DNS, o volver a DHCP con un clic. Perfiles que se aplican con un clic ("Casa", "Laboratorio"…), botón Deshacer, autocompletado de máscara y gateway, DNS predefinidos y aviso si la IP ya está en uso.
+- **Escáner de red**: encuentra equipos por ping y ARP (incluso los que no responden ping), con nombre, MAC, fabricante, latencia y puertos comunes abiertos. Abrir en navegador, escritorio remoto, reservar en DHCP y exportar a CSV.
 
 Interfaz Fluent (estilo Windows 11) con [WPF-UI](https://github.com/lepoco/wpfui), tema claro/oscuro automático.
 

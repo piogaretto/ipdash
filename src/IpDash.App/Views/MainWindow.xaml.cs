@@ -48,6 +48,7 @@ public partial class MainWindow : FluentWindow
                 nameof(DhcpPage) => vm.Dhcp,
                 nameof(LeasesPage) => vm.Leases,
                 nameof(LogPage) => vm.Log,
+                nameof(ScannerPage) => vm.Scanner,
                 _ => null,
             };
             if (Activator.CreateInstance(pageType) is not System.Windows.FrameworkElement element) return null;

@@ -13,6 +13,7 @@ public sealed class MainViewModel
     public AdaptersViewModel Adapters { get; }
     public DhcpViewModel Dhcp { get; }
     public LeasesViewModel Leases { get; }
+    public ScannerViewModel Scanner { get; }
 
     public bool IsAdmin { get; } = OperatingSystem.IsWindows()
         && new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
@@ -26,8 +27,14 @@ public sealed class MainViewModel
 
         Dhcp = new DhcpViewModel(_settings, Save, leases, Log);
         Adapters = new AdaptersViewModel(_settings, Save, Log);
-        Adapters.AdaptersChanged += (_, _) => Dhcp.UpdateAdapters(Adapters.Adapters);
+        Scanner = new ScannerViewModel(_store.Folder, Dhcp, Log);
+        Adapters.AdaptersChanged += (_, _) =>
+        {
+            Dhcp.UpdateAdapters(Adapters.Adapters);
+            Scanner.UpdateAdapters([.. Adapters.Adapters]);
+        };
         Dhcp.UpdateAdapters(Adapters.Adapters);
+        Scanner.UpdateAdapters([.. Adapters.Adapters]);
         Dhcp.AdaptersModified += (_, _) => Adapters.Refresh();
         Leases = new LeasesViewModel(leases, Dhcp);
 

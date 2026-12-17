@@ -1,0 +1,244 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Text;
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using IpDash.Core.Net;
+using IpDash.Core.Scan;
+using Wpf.Ui.Controls;
+
+namespace IpDash.App.ViewModels;
+
+/// <summary>One row of the scan table; updates in place when name or ports arrive.</summary>
+public partial class ScanRow : ObservableObject
+{
+    public required string Ip { get; init; }
+    public uint SortKey { get; init; }
+    [ObservableProperty] private string _hostName = "";
+    [ObservableProperty] private string _mac = "";
+    [ObservableProperty] private string _vendor = "";
+    [ObservableProperty] private string _latency = "";
+    [ObservableProperty] private string _ports = "";
+    [ObservableProperty] private string _tag = "";
+    public bool HasHttp { get; set; }
+    public bool HasRdp { get; set; }
+}
+
+public partial class ScannerViewModel : ObservableObject
+{
+    private readonly OuiDatabase _oui;
+    private readonly DhcpViewModel _dhcp;
+    private readonly LogViewModel _log;
+    private readonly Dictionary<string, ScanRow> _byIp = [];
+    private CancellationTokenSource? _cts;
+    private IReadOnlyList<AdapterInfo> _adapters = [];
+
+    public ObservableCollection<ScanRow> Results { get; } = [];
+    public ObservableCollection<AdapterInfo> Adapters { get; } = [];
+
+    [ObservableProperty] private AdapterInfo? _selectedAdapter;
+    [ObservableProperty] private string _range = "";
+    [ObservableProperty] private bool _scanPorts;
+    [ObservableProperty] private bool _resolveNames = true;
+    [ObservableProperty] private ScanRow? _selectedRow;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsIdle))]
+    [NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(CancelCommand))]
+    private bool _isScanning;
+
+    [ObservableProperty] private double _progress;
+    [ObservableProperty] private string _summary = "Elegí un adaptador o escribí un rango y tocá Escanear.";
+    [ObservableProperty] private string _status = "";
+    [ObservableProperty] private InfoBarSeverity _statusSeverity;
+    [ObservableProperty] private bool _vendorsMissing;
+
+    public bool IsIdle => !IsScanning;
+
+    public bool HasStatus
+    {
+        get => Status.Length > 0;
+        set { if (!value) Status = ""; }
+    }
+
+    partial void OnStatusChanged(string value) => OnPropertyChanged(nameof(HasStatus));
+
+    public ScannerViewModel(string dataFolder, DhcpViewModel dhcp, LogViewModel log)
+    {
+        _oui = new OuiDatabase(Path.Combine(dataFolder, "oui.csv"));
+        _dhcp = dhcp;
+        _log = log;
+        VendorsMissing = !_oui.IsLoaded;
+    }
+
+    public void UpdateAdapters(IReadOnlyList<AdapterInfo> adapters)
+    {
+        _adapters = adapters;
+        var selectedId = SelectedAdapter?.Id;
+        Adapters.Clear();
+        foreach (var a in adapters.Where(a => a.IsUp && a.Addresses.Any(x => !x.Address.StartsWith("169.254.", StringComparison.Ordinal))))
+            Adapters.Add(a);
+        SelectedAdapter = Adapters.FirstOrDefault(a => a.Id == selectedId) ?? Adapters.FirstOrDefault();
+    }
+
+    partial void OnSelectedAdapterChanged(AdapterInfo? value)
+    {
+        if (value is not null) Range = NetworkScanner.SuggestRange(value.PrimaryAddress, value.PrimaryMask);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private async Task ScanAsync()
+    {
+        if (!NetworkScanner.TryParseRange(Range, out var first, out var last, out var error))
+        {
+            SetStatus(error, InfoBarSeverity.Error);
+            return;
+        }
+
+        Results.Clear();
+        _byIp.Clear();
+        SetStatus("", InfoBarSeverity.Informational);
+        IsScanning = true;
+        Progress = 0;
+        var total = (int)(last - first + 1);
+        var sw = Stopwatch.StartNew();
+        _cts = new CancellationTokenSource();
+
+        var options = new ScanOptions
+        {
+            ResolveNames = ResolveNames,
+            ScanPorts = ScanPorts,
+            LocalAddresses = _adapters.SelectMany(a => a.Addresses.Select(x => x.Address)).ToHashSet(),
+            Gateways = _adapters.SelectMany(a => a.Gateways).ToHashSet(),
+            LocalSubnets = _adapters.Where(a => a.IsUp)
+                .SelectMany(a => a.Addresses)
+                .Select(x => (IpUtil.Parse(x.Address), IpUtil.Parse(x.SubnetMask)))
+                .ToList(),
+        };
+        var dispatcher = Application.Current.Dispatcher;
+        var progress = new Progress<int>(n =>
+        {
+            Progress = 100.0 * n / total;
+            Summary = $"Revisadas {n} de {total} direcciones · {Results.Count} equipos encontrados";
+        });
+
+        try
+        {
+            await new NetworkScanner(_oui).ScanAsync(first, last, options,
+                r => dispatcher.BeginInvoke(() => Upsert(r)), progress, _cts.Token);
+            Summary = $"{Results.Count} equipos encontrados en {total} direcciones ({sw.Elapsed.TotalSeconds:0.0} s)";
+            _log.Add($"Escaneo {Range}: {Results.Count} equipos.");
+        }
+        catch (OperationCanceledException)
+        {
+            Summary = $"Escaneo cancelado · {Results.Count} equipos encontrados";
+        }
+        finally
+        {
+            IsScanning = false;
+            Progress = 100;
+            _cts.Dispose();
+            _cts = null;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsScanning))]
+    private void Cancel() => _cts?.Cancel();
+
+    private void Upsert(ScanResult r)
+    {
+        if (!_byIp.TryGetValue(r.Ip, out var row))
+        {
+            row = new ScanRow { Ip = r.Ip, SortKey = r.SortKey };
+            _byIp[r.Ip] = row;
+            // Keep the table ordered by IP as results arrive out of order.
+            var index = 0;
+            while (index < Results.Count && Results[index].SortKey < r.SortKey) index++;
+            Results.Insert(index, row);
+        }
+        row.HostName = r.HostName;
+        row.Mac = r.Mac;
+        row.Vendor = r.Vendor;
+        row.Latency = r.LatencyMs is { } ms ? (ms < 1 ? "<1 ms" : $"{ms} ms") : "sin ping";
+        lock (r.OpenPorts)
+        {
+            row.Ports = r.OpenPortsText;
+            row.HasHttp = r.OpenPorts.Any(p => p is 80 or 443 or 8080);
+            row.HasRdp = r.OpenPorts.Contains(3389);
+        }
+        row.Tag = r.IsThisComputer ? "Esta PC" : r.IsGateway ? "Gateway" : "";
+    }
+
+    [RelayCommand]
+    private async Task DownloadVendorsAsync()
+    {
+        try
+        {
+            SetStatus("Descargando la lista de fabricantes del IEEE…", InfoBarSeverity.Informational);
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("IpDash");
+            await _oui.DownloadAsync(http);
+            VendorsMissing = false;
+            foreach (var row in Results.Where(r => r.Mac.Length > 0)) row.Vendor = _oui.Lookup(row.Mac);
+            SetStatus($"Lista de fabricantes lista ({_oui.Count:N0} entradas).", InfoBarSeverity.Success);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"No se pudo descargar la lista: {ex.Message}", InfoBarSeverity.Error);
+        }
+    }
+
+    [RelayCommand]
+    private void CopyIp() { if (SelectedRow is not null) Clipboard.SetText(SelectedRow.Ip); }
+
+    [RelayCommand]
+    private void CopyMac() { if (SelectedRow is { Mac.Length: > 0 }) Clipboard.SetText(SelectedRow.Mac); }
+
+    [RelayCommand]
+    private void OpenWeb()
+    {
+        if (SelectedRow is null) return;
+        Process.Start(new ProcessStartInfo($"http://{SelectedRow.Ip}/") { UseShellExecute = true });
+    }
+
+    [RelayCommand]
+    private void RemoteDesktop()
+    {
+        if (SelectedRow is null) return;
+        Process.Start(new ProcessStartInfo("mstsc.exe", $"/v:{SelectedRow.Ip}") { UseShellExecute = true });
+    }
+
+    [RelayCommand]
+    private void Reserve()
+    {
+        if (SelectedRow is not { Mac.Length: > 0 } row) return;
+        _dhcp.AddReservation(row.Mac, row.Ip, row.HostName);
+        SetStatus($"Reserva DHCP creada: {row.Ip} para {row.Mac}. Se aplica al reiniciar el servidor.", InfoBarSeverity.Success);
+    }
+
+    [RelayCommand]
+    private void ExportCsv()
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"escaneo-{DateTime.Now:yyyyMMdd-HHmm}.csv",
+            Filter = "CSV (*.csv)|*.csv",
+        };
+        if (dialog.ShowDialog() != true) return;
+        var sb = new StringBuilder("IP,Nombre,MAC,Fabricante,Latencia,Puertos,Nota\r\n");
+        foreach (var r in Results)
+            sb.AppendLine(string.Join(",", new[] { r.Ip, r.HostName, r.Mac, r.Vendor, r.Latency, r.Ports, r.Tag }
+                .Select(f => $"\"{f.Replace("\"", "\"\"")}\"")));
+        File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(true));
+        SetStatus($"Exportado a {dialog.FileName}", InfoBarSeverity.Success);
+    }
+
+    private void SetStatus(string text, InfoBarSeverity severity)
+    {
+        StatusSeverity = severity;
+        Status = text;
+    }
+}
