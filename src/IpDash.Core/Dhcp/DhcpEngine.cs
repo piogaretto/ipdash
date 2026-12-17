@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Net;
 using IpDash.Core.Net;
 
@@ -87,7 +88,7 @@ public sealed class DhcpEngine
             var ip = PickAddress(mac, requested, tried);
             if (ip is null)
             {
-                Write($"DISCOVER de {mac}: no quedan direcciones libres en el rango.");
+                Write(L.T("DISCOVER de {0}: no quedan direcciones libres en el rango.", mac));
                 return null;
             }
 
@@ -96,8 +97,8 @@ public sealed class DhcpEngine
             var known = existing is not null && existing.Mac == mac;
             if (!known && _isInUse is not null && !_reservedByMac.ContainsKey(mac) && await _isInUse(ip, ct))
             {
-                Write($"{ip} responde a ping aunque no está asignada; se marca como en uso.");
-                MarkDeclined(ip, "en uso (ping)");
+                Write(L.T("{0} responde a ping aunque no está asignada; se marca como en uso.", ip));
+                MarkDeclined(ip, L.T("en uso (ping)"));
                 tried.Add(IpUtil.ToUInt32(ip));
                 requested = null;
                 continue;
@@ -118,7 +119,7 @@ public sealed class DhcpEngine
                 });
             }
 
-            Write($"DISCOVER de {mac} → OFFER {ip}");
+            Write(L.T("DISCOVER de {0} → OFFER {1}", mac, ip));
             return BuildReply(request, DhcpMessageType.Offer, ip, includeLease: true);
         }
     }
@@ -136,7 +137,7 @@ public sealed class DhcpEngine
             {
                 var offered = _leases.GetByMac(mac);
                 if (offered is { State: LeaseState.Offered }) _leases.Remove(offered.Ip);
-                Write($"{mac} eligió otro servidor DHCP ({serverId}).");
+                Write(L.T("{0} eligió otro servidor DHCP ({1}).", mac, serverId));
                 return null;
             }
             ip = requested ?? (request.CiAddr.Equals(IPAddress.Any) ? null : request.CiAddr);
@@ -156,7 +157,7 @@ public sealed class DhcpEngine
 
         if (ip is null || !IsAllowed(mac, ip))
         {
-            Write($"REQUEST de {mac} por {ip?.ToString() ?? "?"} → NAK");
+            Write(L.T("REQUEST de {0} por {1} → NAK", mac, ip?.ToString() ?? "?"));
             return BuildNak(request);
         }
 
@@ -174,7 +175,7 @@ public sealed class DhcpEngine
             IsReservation = _reservedByMac.ContainsKey(mac),
         });
 
-        Write($"REQUEST de {mac} → ACK {ip} ({FormatDuration(lease)})");
+        Write(L.T("REQUEST de {0} → ACK {1} ({2})", mac, ip, FormatDuration(lease)));
         return BuildReply(request, DhcpMessageType.Ack, ip, includeLease: true);
     }
 
@@ -185,22 +186,22 @@ public sealed class DhcpEngine
         lease.State = LeaseState.Released;
         lease.Expires = _clock();
         _leases.Upsert(lease);
-        Write($"RELEASE de {mac}: liberó {lease.Ip}");
+        Write(L.T("RELEASE de {0}: liberó {1}", mac, lease.Ip));
     }
 
     private void HandleDecline(DhcpPacket request, string mac)
     {
         var ip = request.GetAddressOption(DhcpOptionCode.RequestedIpAddress);
         if (ip is null || !InSubnet(ip)) return;
-        MarkDeclined(ip, $"rechazada por {mac}");
-        Write($"DECLINE de {mac}: {ip} está en uso en la red.");
+        MarkDeclined(ip, L.T("rechazada por {0}", mac));
+        Write(L.T("DECLINE de {0}: {1} está en uso en la red.", mac, ip));
     }
 
     private DhcpReply? HandleInform(DhcpPacket request, string mac)
     {
         // Only answer hosts of our own subnet, so the server cannot be used to send packets elsewhere.
         if (request.CiAddr.Equals(IPAddress.Any) || !InSubnet(request.CiAddr)) return null;
-        Write($"INFORM de {mac} ({request.CiAddr}) → ACK con opciones");
+        Write(L.T("INFORM de {0} ({1}) → ACK con opciones", mac, request.CiAddr));
         var reply = BuildReply(request, DhcpMessageType.Ack, IPAddress.Any, includeLease: false);
         return reply with { Destination = new IPEndPoint(request.CiAddr, ClientPort) };
     }

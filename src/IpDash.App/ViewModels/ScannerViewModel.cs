@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -51,7 +52,7 @@ public partial class ScannerViewModel : ObservableObject
     private bool _isScanning;
 
     [ObservableProperty] private double _progress;
-    [ObservableProperty] private string _summary = "Elegí un adaptador o escribí un rango y tocá Escanear.";
+    [ObservableProperty] private string _summary = L.T("Elegí un adaptador o escribí un rango y tocá Escanear.");
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private InfoBarSeverity _statusSeverity;
     [ObservableProperty] private bool _vendorsMissing;
@@ -122,19 +123,19 @@ public partial class ScannerViewModel : ObservableObject
         var progress = new Progress<int>(n =>
         {
             Progress = 100.0 * n / total;
-            Summary = $"Revisadas {n} de {total} direcciones · {Results.Count} equipos encontrados";
+            Summary = L.T("Revisadas {0} de {1} direcciones · {2} equipos encontrados", n, total, Results.Count);
         });
 
         try
         {
             await new NetworkScanner(_oui).ScanAsync(first, last, options,
                 r => dispatcher.BeginInvoke(() => Upsert(r)), progress, _cts.Token);
-            Summary = $"{Results.Count} equipos encontrados en {total} direcciones ({sw.Elapsed.TotalSeconds:0.0} s)";
-            _log.Add($"Escaneo {Range}: {Results.Count} equipos.");
+            Summary = L.T("{0} equipos encontrados en {1} direcciones ({2:0.0} s)", Results.Count, total, sw.Elapsed.TotalSeconds);
+            _log.Add(L.T("Escaneo {0}: {1} equipos.", Range, Results.Count));
         }
         catch (OperationCanceledException)
         {
-            Summary = $"Escaneo cancelado · {Results.Count} equipos encontrados";
+            Summary = L.T("Escaneo cancelado · {0} equipos encontrados", Results.Count);
         }
         finally
         {
@@ -162,14 +163,14 @@ public partial class ScannerViewModel : ObservableObject
         row.HostName = r.HostName;
         row.Mac = r.Mac;
         row.Vendor = r.Vendor;
-        row.Latency = r.LatencyMs is { } ms ? (ms < 1 ? "<1 ms" : $"{ms} ms") : "sin ping";
+        row.Latency = r.LatencyMs is { } ms ? (ms < 1 ? "<1 ms" : $"{ms} ms") : L.T("sin ping");
         lock (r.OpenPorts)
         {
             row.Ports = r.OpenPortsText;
             row.HasHttp = r.OpenPorts.Any(p => p is 80 or 443 or 8080);
             row.HasRdp = r.OpenPorts.Contains(3389);
         }
-        row.Tag = r.IsThisComputer ? "Esta PC" : r.IsGateway ? "Gateway" : "";
+        row.Tag = r.IsThisComputer ? L.T("Esta PC") : r.IsGateway ? L.T("Gateway") : "";
     }
 
     [RelayCommand]
@@ -177,17 +178,17 @@ public partial class ScannerViewModel : ObservableObject
     {
         try
         {
-            SetStatus("Descargando la lista de fabricantes del IEEE…", InfoBarSeverity.Informational);
+            SetStatus(L.T("Descargando la lista de fabricantes del IEEE…"), InfoBarSeverity.Informational);
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("IpDash");
             await _oui.DownloadAsync(http);
             VendorsMissing = false;
             foreach (var row in Results.Where(r => r.Mac.Length > 0)) row.Vendor = _oui.Lookup(row.Mac);
-            SetStatus($"Lista de fabricantes lista ({_oui.Count:N0} entradas).", InfoBarSeverity.Success);
+            SetStatus(L.T("Lista de fabricantes lista ({0:N0} entradas).", _oui.Count), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            SetStatus($"No se pudo descargar la lista: {ex.Message}", InfoBarSeverity.Error);
+            SetStatus(L.T("No se pudo descargar la lista: {0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -219,7 +220,7 @@ public partial class ScannerViewModel : ObservableObject
     {
         if (SelectedRow is not { Mac.Length: > 0 } row) return;
         _dhcp.AddReservation(row.Mac, row.Ip, row.HostName);
-        SetStatus($"Reserva DHCP creada: {row.Ip} para {row.Mac}. Se aplica al reiniciar el servidor.", InfoBarSeverity.Success);
+        SetStatus(L.T("Reserva DHCP creada: {0} para {1}. Se aplica al reiniciar el servidor.", row.Ip, row.Mac), InfoBarSeverity.Success);
     }
 
     [RelayCommand]
@@ -236,7 +237,7 @@ public partial class ScannerViewModel : ObservableObject
             sb.Append(string.Join(",", new[] { r.Ip, r.HostName, r.Mac, r.Vendor, r.Latency, r.Ports, r.Tag }
                 .Select(TextSafety.CsvField))).Append("\r\n");
         File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(true));
-        SetStatus($"Exportado a {dialog.FileName}", InfoBarSeverity.Success);
+        SetStatus(L.T("Exportado a {0}", dialog.FileName), InfoBarSeverity.Success);
     }
 
     private void SetStatus(string text, InfoBarSeverity severity)

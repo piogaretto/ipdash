@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -13,7 +14,7 @@ public partial class App : Application
 
     private static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        MessageBox.Show(e.Exception.Message, "IpDash - Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show(e.Exception.Message, "IpDash", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }
 }

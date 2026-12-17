@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -20,7 +21,7 @@ public static class ProcessRunner
     /// </summary>
     public static string SystemTool(string exe)
     {
-        if (exe.IndexOfAny(['\\', '/', ':']) >= 0) throw new ArgumentException("Solo un nombre de archivo.", nameof(exe));
+        if (exe.IndexOfAny(['\\', '/', ':']) >= 0) throw new ArgumentException(L.T("Solo un nombre de archivo."), nameof(exe));
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), exe);
     }
 
@@ -44,7 +45,7 @@ public static class ProcessRunner
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
 
-        using var process = Process.Start(psi) ?? throw new InvalidOperationException($"No se pudo ejecutar {fileName}.");
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException(L.T("No se pudo ejecutar {0}.", fileName));
         process.StandardInput.Close();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(60));

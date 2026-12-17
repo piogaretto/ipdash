@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -40,7 +41,7 @@ public sealed class NetworkScanner(OuiDatabase? oui = null)
         {
             var parts = text.Split('/');
             if (!IpUtil.TryParse(parts[0], out var ip) || !int.TryParse(parts[1], out var prefix) || prefix is < 8 or > 32)
-            { error = "Formato: 192.168.1.0/24"; return false; }
+            { error = L.T("Formato: 192.168.1.0/24"); return false; }
             var mask = IpUtil.ToUInt32(IpUtil.MaskFromPrefix(prefix));
             var net = IpUtil.ToUInt32(ip) & mask;
             var bcast = net | ~mask;
@@ -49,11 +50,11 @@ public sealed class NetworkScanner(OuiDatabase? oui = null)
         else if (text.Contains('-'))
         {
             var parts = text.Split('-', 2, StringSplitOptions.TrimEntries);
-            if (!IpUtil.TryParse(parts[0], out var a)) { error = "La IP inicial no es válida."; return false; }
+            if (!IpUtil.TryParse(parts[0], out var a)) { error = L.T("La IP inicial no es válida."); return false; }
             first = IpUtil.ToUInt32(a);
             if (IpUtil.TryParse(parts[1], out var b)) last = IpUtil.ToUInt32(b);
             else if (byte.TryParse(parts[1], out var octet)) last = (first & 0xFFFFFF00) | octet;
-            else { error = "La IP final no es válida."; return false; }
+            else { error = L.T("La IP final no es válida."); return false; }
         }
         else if (IpUtil.TryParse(text, out var single))
         {
@@ -61,12 +62,12 @@ public sealed class NetworkScanner(OuiDatabase? oui = null)
         }
         else
         {
-            error = "Escribí un rango: 192.168.1.0/24 o 192.168.1.1-254";
+            error = L.T("Escribí un rango: 192.168.1.0/24 o 192.168.1.1-254");
             return false;
         }
 
-        if (last < first) { error = "El final del rango es menor que el inicio."; return false; }
-        if (last - first + 1 > MaxHosts) { error = $"El rango es muy grande (máximo {MaxHosts} direcciones)."; return false; }
+        if (last < first) { error = L.T("El final del rango es menor que el inicio."); return false; }
+        if (last - first + 1 > MaxHosts) { error = L.T("El rango es muy grande (máximo {0} direcciones).", MaxHosts); return false; }
         return true;
     }
 

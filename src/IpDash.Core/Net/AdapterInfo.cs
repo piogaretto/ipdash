@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Net.NetworkInformation;
 
 namespace IpDash.Core.Net;
@@ -32,14 +33,14 @@ public sealed class AdapterInfo
 
     public string StatusText => Status switch
     {
-        OperationalStatus.Up => "Conectado",
-        OperationalStatus.Down => "Desconectado",
-        OperationalStatus.NotPresent => "No presente",
-        OperationalStatus.Dormant => "En espera",
+        OperationalStatus.Up => L.T("Conectado"),
+        OperationalStatus.Down => L.T("Desconectado"),
+        OperationalStatus.NotPresent => L.T("No presente"),
+        OperationalStatus.Dormant => L.T("En espera"),
         _ => Status.ToString(),
     };
 
-    public string ModeText => DhcpEnabled ? "DHCP" : "IP fija";
+    public string ModeText => DhcpEnabled ? L.T("DHCP") : L.T("IP fija");
 
     public string TypeText => Type switch
     {

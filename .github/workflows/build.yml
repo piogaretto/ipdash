@@ -54,10 +54,20 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: ./build/package-msix.ps1 -Version "0.1.$env:RUN_NUMBER.0"
 
+      # Software bill of materials: every library inside the app, with versions (SPDX).
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: artifacts/msix-layout
+          format: spdx-json
+          output-file: artifacts/IpDash.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
       - name: SHA-256 checksums
         shell: pwsh
         run: |
-          Get-FileHash publish/IpDash.exe, artifacts/*.msix -Algorithm SHA256 |
+          Get-FileHash publish/IpDash.exe, artifacts/*.msix, artifacts/IpDash.spdx.json -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
             Set-Content -Encoding ascii artifacts/SHA256SUMS.txt
           Get-Content artifacts/SHA256SUMS.txt
@@ -78,6 +88,7 @@ jobs:
           path: |
             publish/IpDash.exe
             artifacts/SHA256SUMS.txt
+            artifacts/IpDash.spdx.json
 
       - uses: actions/upload-artifact@v7
         with:
@@ -101,4 +112,5 @@ jobs:
             dist/IpDash.exe
             dist/*.msix
             dist/SHA256SUMS.txt
+            dist/IpDash.spdx.json
           generate_release_notes: true

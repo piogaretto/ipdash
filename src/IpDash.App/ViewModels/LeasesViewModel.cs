@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Threading;
@@ -13,10 +14,12 @@ public sealed class LeaseRow
     public string Ip => Lease.Ip;
     public string Mac => Lease.Mac;
     public string HostName => Lease.HostName;
-    public string Reserved => Lease.IsReservation ? "Sí" : "";
+    public string Reserved => Lease.IsReservation ? L.T("Sí") : "";
     public required string StateText { get; init; }
     public required string ExpiresText { get; init; }
     public bool IsActive { get; init; }
+    /// <summary>Language-independent state for styling: Bound, Offered, Declined or Inactive.</summary>
+    public string StateKey => IsActive ? Lease.State.ToString() : "Inactive";
 }
 
 public partial class LeasesViewModel : ObservableObject
@@ -59,19 +62,19 @@ public partial class LeasesViewModel : ObservableObject
             {
                 Lease = l,
                 IsActive = active,
-                StateText = !active ? (l.State == LeaseState.Released ? "Liberado" : "Vencido") : l.State switch
+                StateText = !active ? (l.State == LeaseState.Released ? L.T("Liberado") : L.T("Vencido")) : l.State switch
                 {
-                    LeaseState.Bound => "Activo",
-                    LeaseState.Offered => "Ofrecido",
-                    LeaseState.Declined => "En conflicto",
+                    LeaseState.Bound => L.T("Activo"),
+                    LeaseState.Offered => L.T("Ofrecido"),
+                    LeaseState.Declined => L.T("En conflicto"),
                     _ => l.State.ToString(),
                 },
-                ExpiresText = active ? $"en {Remaining(l.Expires - now)} ({l.Expires.LocalDateTime:g})" : l.Expires.LocalDateTime.ToString("g"),
+                ExpiresText = active ? L.T("en {0} ({1:g})", Remaining(l.Expires - now), l.Expires.LocalDateTime) : l.Expires.LocalDateTime.ToString("g"),
             });
         }
         SelectedLease = Leases.FirstOrDefault(r => r.Ip == selectedIp);
         var bound = all.Count(l => l.State == LeaseState.Bound && l.IsActive(now));
-        Summary = $"{bound} activo(s), {all.Count} registro(s) en total";
+        Summary = L.T("{0} activo(s), {1} registro(s) en total", bound, all.Count);
     }
 
     [RelayCommand]
@@ -83,7 +86,7 @@ public partial class LeasesViewModel : ObservableObject
     [RelayCommand]
     private void ClearAll()
     {
-        if (MessageBox.Show("¿Borrar todos los leases? Los clientes los volverán a pedir al renovar.", "IpDash",
+        if (MessageBox.Show(L.T("¿Borrar todos los leases? Los clientes los volverán a pedir al renovar."), "IpDash",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
             _store.Clear();
     }
@@ -93,7 +96,7 @@ public partial class LeasesViewModel : ObservableObject
     {
         if (SelectedLease is not { } row || string.IsNullOrEmpty(row.Mac)) return;
         _dhcp.AddReservation(row.Mac, row.Ip, row.HostName);
-        MessageBox.Show($"Se reservó {row.Ip} para {row.Mac}.\nSe aplica la próxima vez que inicies el servidor.", "IpDash",
+        MessageBox.Show(L.T("Se reservó {0} para {1}.\nSe aplica la próxima vez que inicies el servidor.", row.Ip, row.Mac), "IpDash",
             MessageBoxButton.OK, MessageBoxImage.Information);
     }
 

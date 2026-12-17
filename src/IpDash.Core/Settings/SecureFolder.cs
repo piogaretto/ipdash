@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -25,7 +26,7 @@ public static class SecureFolder
         {
             var aside = $"{path}.untrusted-{DateTime.Now:yyyyMMddHHmmss}";
             Directory.Move(path, aside);
-            note = $"La carpeta de datos no pertenecía a un administrador y se apartó a {aside}. Se creó una nueva.";
+            note = L.T("La carpeta de datos no pertenecía a un administrador y se apartó a {0}. Se creó una nueva.", aside);
             dir = new DirectoryInfo(path);
         }
 

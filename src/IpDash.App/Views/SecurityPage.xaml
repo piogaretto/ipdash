@@ -1,8 +1,9 @@
 <Page x:Class="IpDash.App.Views.SecurityPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:l="clr-namespace:IpDash.App.Localization"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-      Title="Privacidad y seguridad">
+      Title="{l:T 'Privacidad y seguridad'}">
     <Page.Resources>
         <Style x:Key="Point" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
@@ -15,18 +16,18 @@
             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                 <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="32" Margin="0,0,12,0" Filled="True"
                                Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
-                <TextBlock Style="{StaticResource PageTitle}" Text="Privacidad y seguridad" />
+                <TextBlock Style="{StaticResource PageTitle}" Text="{l:T 'Privacidad y seguridad'}" />
             </StackPanel>
             <TextBlock Style="{StaticResource CardSubtitle}" Margin="0,0,0,20"
-                       Text="Qué hace IpDash con tu equipo y tu red, y cómo se protege." />
+                       Text="{l:T 'Qué hace IpDash con tu equipo y tu red, y cómo se protege.'}" />
 
             <ui:CardControl Margin="0,0,0,8">
                 <ui:CardControl.Icon><ui:SymbolIcon Symbol="LockClosed24" /></ui:CardControl.Icon>
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <TextBlock Text="Todo queda en tu equipo" FontWeight="SemiBold" />
+                        <TextBlock Text="{l:T 'Todo queda en tu equipo'}" FontWeight="SemiBold" />
                         <TextBlock Style="{StaticResource Point}" Margin="0"
-                                   Text="Sin telemetría, sin cuentas, sin anuncios. IpDash no envía nada a internet. La única descarga opcional es la lista pública de fabricantes del IEEE, y solo si la pedís." />
+                                   Text="{l:T 'Sin telemetría, sin cuentas, sin anuncios. IpDash no envía nada a internet. La única descarga opcional es la lista pública de fabricantes del IEEE, y solo si la pedís.'}" />
                     </StackPanel>
                 </ui:CardControl.Header>
             </ui:CardControl>
@@ -35,9 +36,9 @@
                 <ui:CardControl.Icon><ui:SymbolIcon Symbol="PersonLock24" /></ui:CardControl.Icon>
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <TextBlock Text="Por qué pide permisos de administrador" FontWeight="SemiBold" />
+                        <TextBlock Text="{l:T 'Por qué pide permisos de administrador'}" FontWeight="SemiBold" />
                         <TextBlock Style="{StaticResource Point}" Margin="0"
-                                   Text="Windows los exige para cambiar la IP de un adaptador (con netsh) y para escuchar en el puerto 67 del servidor DHCP. IpDash no los usa para nada más." />
+                                   Text="{l:T 'Windows los exige para cambiar la IP de un adaptador (con netsh) y para escuchar en el puerto 67 del servidor DHCP. IpDash no los usa para nada más.'}" />
                     </StackPanel>
                 </ui:CardControl.Header>
             </ui:CardControl>
@@ -46,12 +47,12 @@
                 <ui:CardControl.Icon><ui:SymbolIcon Symbol="ShieldCheckmark24" /></ui:CardControl.Icon>
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <TextBlock Text="Protecciones" FontWeight="SemiBold" Margin="0,0,0,4" />
-                        <TextBlock Style="{StaticResource Point}" Text="• Todo lo que llega de la red se trata como no confiable: los paquetes DHCP se validan, los nombres de equipo se limpian y hay un límite de paquetes por segundo." />
-                        <TextBlock Style="{StaticResource Point}" Text="• El servidor DHCP solo atiende el adaptador elegido; no responde a relays de otras redes salvo que lo actives." />
-                        <TextBlock Style="{StaticResource Point}" Text="• Las IP se validan de forma estricta antes de pasarlas a Windows, y las herramientas del sistema se ejecutan desde System32 con ruta completa." />
-                        <TextBlock Style="{StaticResource Point}" Text="• La carpeta de datos solo la pueden modificar administradores." />
-                        <TextBlock Style="{StaticResource Point}" Margin="0" Text="• Las exportaciones a CSV neutralizan fórmulas maliciosas." />
+                        <TextBlock Text="{l:T 'Protecciones'}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource Point}" Text="{l:T '• Todo lo que llega de la red se trata como no confiable: los paquetes DHCP se validan, los nombres de equipo se limpian y hay un límite de paquetes por segundo.'}" />
+                        <TextBlock Style="{StaticResource Point}" Text="{l:T '• El servidor DHCP solo atiende el adaptador elegido; no responde a relays de otras redes salvo que lo actives.'}" />
+                        <TextBlock Style="{StaticResource Point}" Text="{l:T '• Las IP se validan de forma estricta antes de pasarlas a Windows, y las herramientas del sistema se ejecutan desde System32 con ruta completa.'}" />
+                        <TextBlock Style="{StaticResource Point}" Text="{l:T '• La carpeta de datos solo la pueden modificar administradores.'}" />
+                        <TextBlock Style="{StaticResource Point}" Margin="0" Text="{l:T '• Las exportaciones a CSV neutralizan fórmulas maliciosas.'}" />
                     </StackPanel>
                 </ui:CardControl.Header>
             </ui:CardControl>
@@ -60,12 +61,12 @@
                 <ui:CardControl.Icon><ui:SymbolIcon Symbol="Code24" /></ui:CardControl.Icon>
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <TextBlock Text="Código abierto y verificable" FontWeight="SemiBold" />
+                        <TextBlock Text="{l:T 'Código abierto y verificable'}" FontWeight="SemiBold" />
                         <TextBlock Style="{StaticResource Point}" Margin="0"
-                                   Text="El código es público (licencia MIT). Cada versión la compila GitHub Actions, con análisis de seguridad automático (CodeQL), alertas de dependencias y una atestación que prueba de qué código salió el ejecutable." />
+                                   Text="{l:T 'El código es público (licencia MIT). Cada versión la compila GitHub Actions, con análisis de seguridad automático (CodeQL), alertas de dependencias y una atestación que prueba de qué código salió el ejecutable.'}" />
                     </StackPanel>
                 </ui:CardControl.Header>
-                <ui:Button Content="Ver en GitHub" Click="OpenRepo">
+                <ui:Button Content="{l:T 'Ver en GitHub'}" Click="OpenRepo">
                     <ui:Button.Icon><ui:SymbolIcon Symbol="Open24" /></ui:Button.Icon>
                 </ui:Button>
             </ui:CardControl>
@@ -74,29 +75,29 @@
                 <ui:CardControl.Icon><ui:SymbolIcon Symbol="Folder24" /></ui:CardControl.Icon>
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <TextBlock Text="Tus datos" FontWeight="SemiBold" />
+                        <TextBlock Text="{l:T 'Tus datos'}" FontWeight="SemiBold" />
                         <TextBlock Style="{StaticResource Point}" Margin="0">
-                            <Run Text="Configuración, perfiles y leases se guardan en " /><Run Text="{Binding DataFolder, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=". Borrando esa carpeta no queda nada." />
+                            <Run Text="{l:T 'Configuración, perfiles y leases se guardan en '}" /><Run Text="{Binding DataFolder, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{l:T '. Borrando esa carpeta no queda nada.'}" />
                         </TextBlock>
                     </StackPanel>
                 </ui:CardControl.Header>
-                <ui:Button Content="Abrir carpeta" Click="OpenFolder" />
+                <ui:Button Content="{l:T 'Abrir carpeta'}" Click="OpenFolder" />
             </ui:CardControl>
 
             <ui:CardControl Margin="0,0,0,8">
                 <ui:CardControl.Icon><ui:SymbolIcon Symbol="Bug24" /></ui:CardControl.Icon>
                 <ui:CardControl.Header>
                     <StackPanel>
-                        <TextBlock Text="¿Encontraste un problema de seguridad?" FontWeight="SemiBold" />
+                        <TextBlock Text="{l:T '¿Encontraste un problema de seguridad?'}" FontWeight="SemiBold" />
                         <TextBlock Style="{StaticResource Point}" Margin="0"
-                                   Text="Reportalo en privado desde GitHub (Security → Report a vulnerability). No lo publiques como issue." />
+                                   Text="{l:T 'Reportalo en privado desde GitHub (Security → Report a vulnerability). No lo publiques como issue.'}" />
                     </StackPanel>
                 </ui:CardControl.Header>
-                <ui:Button Content="Reportar" Click="OpenSecurityPolicy" />
+                <ui:Button Content="{l:T 'Reportar'}" Click="OpenSecurityPolicy" />
             </ui:CardControl>
 
             <TextBlock Margin="4,12,0,0" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                       Text="{Binding Version, StringFormat='IpDash v{0} · Licencia MIT'}" />
+                       Text="{Binding VersionText}" />
         </StackPanel>
     </ScrollViewer>
 </Page>

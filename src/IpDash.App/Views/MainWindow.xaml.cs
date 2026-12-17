@@ -1,15 +1,24 @@
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
 using IpDash.App.ViewModels;
+using IpDash.Core.Localization;
+using IpDash.Core.Net;
 using Wpf.Ui.Abstractions;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
+using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace IpDash.App.Views;
 
 public partial class MainWindow : FluentWindow
 {
     private readonly MainViewModel _vm;
-    private bool _closing;
+    private bool _exitRequested;
+    private bool _shutdownDone;
+    private bool _trayHintShown;
+    private bool _loadingLanguage;
 
     public MainWindow()
     {
@@ -21,17 +30,150 @@ public partial class MainWindow : FluentWindow
         SystemThemeWatcher.Watch(this);
 
         Navigation.SetPageProviderService(new PageProvider(_vm));
-        Loaded += (_, _) => Navigation.Navigate(typeof(AdaptersPage));
+        Loaded += (_, _) =>
+        {
+            Navigation.Navigate(typeof(AdaptersPage));
+            _loadingLanguage = true;
+            LanguageBox.SelectedValue = _vm.Settings.Language is L.Spanish or L.English ? _vm.Settings.Language : "auto";
+            _loadingLanguage = false;
+        };
+
+        _vm.Adapters.AdaptersChanged += (_, _) => BuildTrayMenu();
+        _vm.Adapters.Profiles.CollectionChanged += (_, _) => BuildTrayMenu();
+        _vm.Dhcp.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(DhcpViewModel.IsRunning)) BuildTrayMenu(); };
+        BuildTrayMenu();
     }
+
+    // ---- Tray ---------------------------------------------------------------------------------
+
+    private AdapterInfo? TrayAdapter =>
+        _vm.Adapters.Adapters.FirstOrDefault(a => a.Id == _vm.Settings.TrayAdapterId)
+        ?? _vm.Adapters.SelectedAdapter
+        ?? _vm.Adapters.Adapters.FirstOrDefault();
+
+    private void BuildTrayMenu()
+    {
+        var adapter = TrayAdapter;
+        var menu = new ContextMenu();
+
+        menu.Items.Add(new MenuItem
+        {
+            Header = adapter is null ? L.T("Sin adaptadores") : $"{adapter.Name} · {(adapter.PrimaryAddress.Length > 0 ? adapter.PrimaryAddress : L.T("sin IP"))} ({adapter.ModeText})",
+            IsEnabled = false,
+        });
+
+        var pick = new MenuItem { Header = L.T("Cambiar adaptador") };
+        foreach (var a in _vm.Adapters.Adapters)
+        {
+            var item = new MenuItem { Header = $"{a.Name}  {a.PrimaryAddress}", IsCheckable = true, IsChecked = a.Id == adapter?.Id };
+            item.Click += (_, _) =>
+            {
+                _vm.Settings.TrayAdapterId = a.Id;
+                _vm.Save();
+                BuildTrayMenu();
+            };
+            pick.Items.Add(item);
+        }
+        menu.Items.Add(pick);
+        menu.Items.Add(new Separator());
+
+        if (_vm.Adapters.Profiles.Count == 0)
+            menu.Items.Add(new MenuItem { Header = L.T("Sin perfiles: creá uno en Adaptadores"), IsEnabled = false });
+        foreach (var profile in _vm.Adapters.Profiles)
+        {
+            var item = new MenuItem { Header = profile.UseDhcp ? $"{profile.Name}  (DHCP)" : $"{profile.Name}  ({profile.Address})" };
+            item.Click += async (_, _) => await ApplyFromTrayAsync(profile);
+            menu.Items.Add(item);
+        }
+        var dhcp = new MenuItem { Header = L.T("Volver a DHCP") };
+        dhcp.Click += async (_, _) => await ApplyFromTrayAsync(null);
+        menu.Items.Add(dhcp);
+        menu.Items.Add(new Separator());
+
+        var server = new MenuItem { Header = _vm.Dhcp.IsRunning ? L.T("Detener servidor DHCP") : L.T("Iniciar servidor DHCP") };
+        server.Click += async (_, _) =>
+        {
+            if (_vm.Dhcp.IsRunning) await _vm.Dhcp.StopCommand.ExecuteAsync(null);
+            else await _vm.Dhcp.StartCommand.ExecuteAsync(null);
+            if (!IsVisible)
+                ToastWindow.Show(_vm.Dhcp.IsRunning ? _vm.Dhcp.StateText : (_vm.Dhcp.Status.Length > 0 ? _vm.Dhcp.Status : L.T("Servidor DHCP detenido.")), _vm.Dhcp.IsRunning || _vm.Dhcp.Status.Length == 0);
+        };
+        menu.Items.Add(server);
+        menu.Items.Add(new Separator());
+
+        var open = new MenuItem { Header = L.T("Abrir IpDash"), FontWeight = FontWeights.SemiBold };
+        open.Click += (_, _) => ShowFromTray();
+        menu.Items.Add(open);
+        var exit = new MenuItem { Header = L.T("Salir") };
+        exit.Click += (_, _) => { _exitRequested = true; Close(); };
+        menu.Items.Add(exit);
+
+        Tray.Menu = menu;
+        Tray.TooltipText = adapter is null ? "IpDash" : $"IpDash · {adapter.Name} {adapter.PrimaryAddress}";
+    }
+
+    private async Task ApplyFromTrayAsync(IpDash.Core.Net.IpProfile? profile)
+    {
+        if (TrayAdapter is not { } adapter) return;
+        var (ok, message) = await _vm.Adapters.ApplyFromTrayAsync(adapter, profile);
+        if (message.Length > 0 && (!IsVisible || WindowState == WindowState.Minimized)) ToastWindow.Show(message, ok);
+    }
+
+    private void OnTrayLeftClick(object sender, RoutedEventArgs e) => ShowFromTray();
+
+    private void ShowFromTray()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    // ---- Language -----------------------------------------------------------------------------
+
+    private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingLanguage || LanguageBox.SelectedValue is not string lang || lang == _vm.Settings.Language) return;
+        _vm.Settings.Language = lang;
+        _vm.Save();
+        var answer = System.Windows.MessageBox.Show(
+            L.T("El idioma se aplica al reiniciar IpDash. ¿Reiniciar ahora?"), "IpDash",
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes || Environment.ProcessPath is not { } exe) return;
+        _exitRequested = true;
+        _restartPath = exe;
+        Close();
+    }
+
+    private string? _restartPath;
+
+    // ---- Closing ------------------------------------------------------------------------------
 
     protected override async void OnClosing(CancelEventArgs e)
     {
-        if (_closing) { base.OnClosing(e); return; }
-        // Stop the server cleanly before exiting.
+        if (!_exitRequested && _vm.Settings.KeepInTray)
+        {
+            e.Cancel = true;
+            Hide();
+            if (!_trayHintShown)
+            {
+                _trayHintShown = true;
+                ToastWindow.Show(L.T("IpDash sigue en la bandeja. Clic derecho en el ícono para cambiar de perfil; \"Salir\" para cerrarla."));
+            }
+            return;
+        }
+
+        if (_shutdownDone) { base.OnClosing(e); return; }
+        // Stop the server and save before exiting.
         e.Cancel = true;
-        _closing = true;
+        _shutdownDone = true;
         await _vm.ShutdownAsync();
-        Close();
+        Tray.Dispose();
+        if (_restartPath is not null)
+        {
+            // Already elevated, so the new instance starts elevated without another prompt.
+            Process.Start(new ProcessStartInfo(_restartPath) { UseShellExecute = false });
+        }
+        Application.Current.Shutdown();
     }
 
     /// <summary>Creates each page once, bound to its view model.</summary>
@@ -47,12 +189,13 @@ public partial class MainWindow : FluentWindow
                 nameof(AdaptersPage) => vm.Adapters,
                 nameof(DhcpPage) => vm.Dhcp,
                 nameof(LeasesPage) => vm.Leases,
-                nameof(LogPage) => vm.Log,
                 nameof(ScannerPage) => vm.Scanner,
+                nameof(DiagnosticsPage) => vm.Diagnostics,
+                nameof(LogPage) => vm.Log,
                 nameof(SecurityPage) => vm,
                 _ => null,
             };
-            if (Activator.CreateInstance(pageType) is not System.Windows.FrameworkElement element) return null;
+            if (Activator.CreateInstance(pageType) is not FrameworkElement element) return null;
             element.DataContext = dataContext;
             _pages[pageType] = element;
             return element;

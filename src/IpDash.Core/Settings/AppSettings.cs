@@ -8,6 +8,15 @@ public sealed class AppSettings
 {
     public DhcpServerConfig Dhcp { get; set; } = new();
     public List<IpProfile> Profiles { get; set; } = [];
+
+    /// <summary>"auto" (follow Windows), "es" or "en".</summary>
+    public string Language { get; set; } = "auto";
+
+    /// <summary>Closing the window keeps IpDash running in the notification area.</summary>
+    public bool KeepInTray { get; set; } = true;
+
+    /// <summary>Adapter that the tray menu acts on.</summary>
+    public string TrayAdapterId { get; set; } = "";
 }
 
 /// <summary>Loads and saves settings and leases under %ProgramData%\IpDash.</summary>

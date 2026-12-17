@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;

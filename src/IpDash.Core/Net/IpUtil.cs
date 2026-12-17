@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
@@ -10,7 +11,7 @@ public static class IpUtil
     public static uint ToUInt32(IPAddress address)
     {
         if (address.AddressFamily != AddressFamily.InterNetwork)
-            throw new ArgumentException("Solo se admiten direcciones IPv4.", nameof(address));
+            throw new ArgumentException(L.T("Solo se admiten direcciones IPv4."), nameof(address));
         Span<byte> bytes = stackalloc byte[4];
         address.TryWriteBytes(bytes, out _);
         return BinaryPrimitives.ReadUInt32BigEndian(bytes);
@@ -55,7 +56,7 @@ public static class IpUtil
     }
 
     public static IPAddress Parse(string text) =>
-        TryParse(text, out var a) ? a : throw new FormatException($"'{text}' no es una dirección IPv4 válida.");
+        TryParse(text, out var a) ? a : throw new FormatException(L.T("'{0}' no es una dirección IPv4 válida.", text));
 
     /// <summary>A valid mask is a run of 1 bits followed by 0 bits (e.g. 255.255.255.0).</summary>
     public static bool IsValidMask(IPAddress mask)

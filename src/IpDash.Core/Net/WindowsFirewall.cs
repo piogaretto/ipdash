@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Runtime.Versioning;
 
 namespace IpDash.Core.Net;
@@ -18,7 +19,7 @@ public static class WindowsFirewall
             "advfirewall", "firewall", "add", "rule", $"name={RuleName}", "dir=in", "action=allow",
             "protocol=UDP", "localport=67", $"program={programPath}", "profile=any",
         ], ct);
-        if (!add.Success) throw new InvalidOperationException($"No se pudo crear la regla del firewall:\n{add.Output}");
+        if (!add.Success) throw new InvalidOperationException(L.T("No se pudo crear la regla del firewall:\n{0}", add.Output));
         return true;
     }
 }

@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Text;
 
 namespace IpDash.Core.Scan;
@@ -31,7 +32,7 @@ public sealed class OuiDatabase
         if (_vendors.TryGetValue(hex[..6], out var v)) return v;
         // Locally administered addresses (random MACs on phones, VMs) have no vendor.
         var first = Convert.ToByte(hex[..2], 16);
-        return (first & 0x02) != 0 ? "(MAC aleatoria / local)" : "";
+        return (first & 0x02) != 0 ? L.T("(MAC aleatoria / local)") : "";
     }
 
     private const long MaxBytes = 30_000_000;
@@ -40,20 +41,20 @@ public sealed class OuiDatabase
     {
         using var response = await http.GetAsync(SourceUrl, HttpCompletionOption.ResponseHeadersRead, ct);
         response.EnsureSuccessStatusCode();
-        if (response.Content.Headers.ContentLength > MaxBytes) throw new InvalidDataException("La lista es demasiado grande.");
+        if (response.Content.Headers.ContentLength > MaxBytes) throw new InvalidDataException(L.T("La lista es demasiado grande."));
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         using var limited = new MemoryStream();
         var buffer = new byte[81920];
         int read;
         while ((read = await stream.ReadAsync(buffer, ct)) > 0)
         {
-            if (limited.Length + read > MaxBytes) throw new InvalidDataException("La lista es demasiado grande.");
+            if (limited.Length + read > MaxBytes) throw new InvalidDataException(L.T("La lista es demasiado grande."));
             limited.Write(buffer, 0, read);
         }
         var csv = Encoding.UTF8.GetString(limited.ToArray());
         var before = _vendors.Count;
         Load(csv);
-        if (_vendors.Count == before && before == 0) throw new InvalidDataException("La lista descargada no tiene el formato esperado.");
+        if (_vendors.Count == before && before == 0) throw new InvalidDataException(L.T("La lista descargada no tiene el formato esperado."));
         Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
         await File.WriteAllTextAsync(CachePath, csv, Encoding.UTF8, ct);
     }

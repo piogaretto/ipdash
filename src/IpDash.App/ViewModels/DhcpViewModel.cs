@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -57,7 +58,7 @@ public partial class DhcpViewModel : ObservableObject
     partial void OnStatusChanged(string value) => OnPropertyChanged(nameof(HasStatus));
 
     public bool IsStopped => !IsRunning;
-    public string StateText => IsRunning ? $"En ejecución en {ServerAddress}" : "Detenido";
+    public string StateText => IsRunning ? L.T("En ejecución en {0}", ServerAddress) : L.T("Detenido");
     public IEnumerable<string> AdapterAddresses => SelectedAdapter?.Addresses.Select(a => a.Address) ?? [];
 
     public DhcpViewModel(AppSettings settings, Action saveSettings, LeaseStore leases, LogViewModel log)
@@ -87,13 +88,13 @@ public partial class DhcpViewModel : ObservableObject
         if (_suppressAdapterFill || value is null) return;
         if (string.IsNullOrEmpty(value.PrimaryAddress) || value.PrimaryAddress.StartsWith("169.254.", StringComparison.Ordinal))
         {
-            SetStatus($"\"{value.Name}\" no tiene una IP utilizable. Asignale una IP fija en Adaptadores (por ejemplo 192.168.50.1 / 255.255.255.0).", Wpf.Ui.Controls.InfoBarSeverity.Warning);
+            SetStatus(L.T("\"{0}\" no tiene una IP utilizable. Asignale una IP fija en Adaptadores (por ejemplo 192.168.50.1 / 255.255.255.0).", value.Name), Wpf.Ui.Controls.InfoBarSeverity.Warning);
             return;
         }
         ServerAddress = value.PrimaryAddress;
         SubnetMask = value.PrimaryMask;
         if (value.DhcpEnabled)
-            SetStatus($"\"{value.Name}\" obtiene su IP por DHCP. Para servir DHCP conviene que tenga IP fija.", Wpf.Ui.Controls.InfoBarSeverity.Warning);
+            SetStatus(L.T("\"{0}\" obtiene su IP por DHCP. Para servir DHCP conviene que tenga IP fija.", value.Name), Wpf.Ui.Controls.InfoBarSeverity.Warning);
         else
             SetStatus("");
         SuggestPool();
@@ -137,14 +138,14 @@ public partial class DhcpViewModel : ObservableObject
         try
         {
             await AdapterService.ApplyAsync(adapter.InterfaceIndex, profile);
-            _log.Add($"Adaptador \"{adapter.Name}\" → IP fija {profile.Address} / {profile.SubnetMask}");
+            _log.Add(L.T("Adaptador \"{0}\" → IP fija {1} / {2}", adapter.Name, profile.Address, profile.SubnetMask));
             await Task.Delay(1000);
             AdaptersModified?.Invoke(this, EventArgs.Empty);
-            SetStatus($"\"{adapter.Name}\" ahora tiene la IP fija {profile.Address}. Ya podés iniciar el servidor.", Wpf.Ui.Controls.InfoBarSeverity.Success);
+            SetStatus(L.T("\"{0}\" ahora tiene la IP fija {1}. Ya podés iniciar el servidor.", adapter.Name, profile.Address), Wpf.Ui.Controls.InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            SetStatus($"No se pudo configurar el adaptador: {ex.Message}", true);
+            SetStatus(L.T("No se pudo configurar el adaptador: {0}", ex.Message), true);
         }
     }
 
@@ -169,9 +170,9 @@ public partial class DhcpViewModel : ObservableObject
     {
         var config = BuildConfig();
         var errors = config.Validate();
-        if (SelectedAdapter is null) errors.Insert(0, "Elegí el adaptador de red donde servir DHCP.");
+        if (SelectedAdapter is null) errors.Insert(0, L.T("Elegí el adaptador de red donde servir DHCP."));
         else if (!SelectedAdapter.Addresses.Any(a => a.Address == config.ServerAddress))
-            errors.Insert(0, $"La IP del servidor ({config.ServerAddress}) no está configurada en \"{SelectedAdapter.Name}\".");
+            errors.Insert(0, L.T("La IP del servidor ({0}) no está configurada en \"{1}\".", config.ServerAddress, SelectedAdapter.Name));
         if (errors.Count > 0) { SetStatus(string.Join("\n", errors), true); return; }
 
         SaveConfig(config);
@@ -180,12 +181,12 @@ public partial class DhcpViewModel : ObservableObject
             if (OperatingSystem.IsWindows() && Environment.ProcessPath is { } exe)
             {
                 if (await WindowsFirewall.EnsureDhcpRuleAsync(exe))
-                    _log.Add("Se creó la regla del Firewall de Windows para UDP 67.");
+                    _log.Add(L.T("Se creó la regla del Firewall de Windows para UDP 67."));
             }
         }
         catch (Exception ex)
         {
-            _log.Add($"Aviso: {ex.Message}");
+            _log.Add(L.T("Aviso: {0}", ex.Message));
         }
 
         try
@@ -195,12 +196,12 @@ public partial class DhcpViewModel : ObservableObject
             server.Start();
             _server = server;
             IsRunning = true;
-            SetStatus($"Sirviendo DHCP en \"{SelectedAdapter!.Name}\" ({config.PoolStart} – {config.PoolEnd}).", Wpf.Ui.Controls.InfoBarSeverity.Success);
+            SetStatus(L.T("Sirviendo DHCP en \"{0}\" ({1} – {2}).", SelectedAdapter!.Name, config.PoolStart, config.PoolEnd), Wpf.Ui.Controls.InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
             SetStatus(ex.Message, true);
-            _log.Add($"No se pudo iniciar: {ex.Message}");
+            _log.Add(L.T("No se pudo iniciar: {0}", ex.Message));
         }
     }
 
@@ -227,10 +228,10 @@ public partial class DhcpViewModel : ObservableObject
             ValidationText = string.Join("\n", BuildConfig().Validate());
     }
 
-    public string PoolSizeText =>
+    public string? PoolSizeText =>
         IpUtil.TryParse(PoolStart, out var a) && IpUtil.TryParse(PoolEnd, out var b) && IpUtil.ToUInt32(b) >= IpUtil.ToUInt32(a)
-            ? $"{IpUtil.ToUInt32(b) - IpUtil.ToUInt32(a) + 1} direcciones disponibles"
-            : "";
+            ? L.T("{0} direcciones disponibles", IpUtil.ToUInt32(b) - IpUtil.ToUInt32(a) + 1)
+            : null;
 
     partial void OnPoolStartChanged(string value) => OnPropertyChanged(nameof(PoolSizeText));
     partial void OnPoolEndChanged(string value) => OnPropertyChanged(nameof(PoolSizeText));

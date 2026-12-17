@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Security.Principal;
 using IpDash.Core.Dhcp;
 using IpDash.Core.Settings;
@@ -15,9 +16,12 @@ public sealed class MainViewModel
     public DhcpViewModel Dhcp { get; }
     public LeasesViewModel Leases { get; }
     public ScannerViewModel Scanner { get; }
+    public DiagnosticsViewModel Diagnostics { get; } = new();
 
     public bool IsAdmin { get; } = OperatingSystem.IsWindows()
         && new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
+
+    public string VersionText => L.T("IpDash v{0} · Licencia MIT", Version);
 
     public string Version { get; } = typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "";
 
@@ -25,8 +29,9 @@ public sealed class MainViewModel
     {
         string? folderWarning = null;
         try { folderWarning = _store.Prepare(); }
-        catch (Exception ex) { folderWarning = $"No se pudieron asegurar los permisos de {_store.Folder}: {ex.Message}"; }
+        catch (Exception ex) { folderWarning = L.T("No se pudieron asegurar los permisos de {0}: {1}", _store.Folder, ex.Message); }
         _settings = _store.Load();
+        L.SetLanguage(_settings.Language);
         var leases = new LeaseStore(_store.LeasesPath);
         _leases = leases;
 
@@ -44,10 +49,19 @@ public sealed class MainViewModel
         Leases = new LeasesViewModel(leases, Dhcp);
 
         if (folderWarning is not null) Log.Add(folderWarning);
-        if (!IsAdmin) Log.Add("La app no tiene permisos de administrador: no podrá cambiar IPs ni servir DHCP.");
+        if (!IsAdmin) Log.Add(L.T("La app no tiene permisos de administrador: no podrá cambiar IPs ni servir DHCP."));
     }
 
-    private void Save() => _store.Save(_settings);
+    public void Save() => _store.Save(_settings);
+
+    public AppSettings Settings => _settings;
+
+    public IReadOnlyList<KeyValuePair<string, string>> Languages { get; } =
+    [
+        new("auto", L.T("Automático (Windows)")),
+        new(L.Spanish, "Español"),
+        new(L.English, "English"),
+    ];
 
     public async Task ShutdownAsync()
     {

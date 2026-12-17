@@ -6,6 +6,9 @@ App de escritorio para Windows que junta dos cosas que suelen requerir varias ve
 
 - **Servidor DHCP** configurable: rango de IPs, máscara, gateway, DNS, dominio, duración del lease y reservas por MAC. Muestra los leases en vivo y un registro de cada DISCOVER / OFFER / REQUEST / ACK.
 - **Cambio rápido de IP** en cualquier adaptador: IP fija, máscara, gateway y DNS, o volver a DHCP con un clic. Perfiles que se aplican con un clic ("Casa", "Laboratorio"…), botón Deshacer, autocompletado de máscara y gateway, DNS predefinidos y aviso si la IP ya está en uso.
+- **Bandeja del sistema**: clic derecho en el ícono para aplicar un perfil, volver a DHCP o iniciar/detener el servidor sin abrir la ventana.
+- **Diagnóstico**: ping, traceroute, consulta DNS (A, AAAA, MX, TXT, NS, PTR, SOA contra cualquier servidor) y test de puertos TCP.
+- **Español e inglés**: sigue el idioma de Windows, o se elige en el menú lateral.
 - **Escáner de red**: encuentra equipos por ping y ARP (incluso los que no responden ping), con nombre, MAC, fabricante, latencia y puertos comunes abiertos. Abrir en navegador, escritorio remoto, reservar en DHCP y exportar a CSV.
 
 Interfaz Fluent (estilo Windows 11) con [WPF-UI](https://github.com/lepoco/wpfui), tema claro/oscuro automático.
@@ -58,7 +61,7 @@ La configuración y los leases se guardan en `%ProgramData%\IpDash\`.
 
 - Sin telemetría ni cuentas: todo queda en tu equipo ([PRIVACY.md](PRIVACY.md)).
 - Diseñada asumiendo que la red es hostil: ver el modelo de amenazas en [SECURITY.md](SECURITY.md).
-- Cada cambio pasa por tests, CodeQL y auditoría de dependencias; cada ejecutable trae SHA-256 y atestación de procedencia verificable con `gh attestation verify`.
+- Cada cambio pasa por tests (con fuzzing de los parsers DHCP y DNS), CodeQL y auditoría de dependencias; cada build trae SHA-256, SBOM (SPDX) y atestación de procedencia verificable con `gh attestation verify`.
 - Para reportar una vulnerabilidad: [reporte privado](https://github.com/piogaretto/ipdash/security/advisories/new).
 
 ## Licencia

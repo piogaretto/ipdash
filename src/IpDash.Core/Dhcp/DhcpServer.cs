@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -46,18 +47,18 @@ public sealed class DhcpServer : IAsyncDisposable
             throw new InvalidOperationException(ex.SocketErrorCode switch
             {
                 SocketError.AddressAlreadyInUse =>
-                    "El puerto 67 ya está en uso. ¿Hay otro servidor DHCP corriendo (por ejemplo, Conexión compartida a Internet)?",
+                    L.T("El puerto 67 ya está en uso. ¿Hay otro servidor DHCP corriendo (por ejemplo, Conexión compartida a Internet)?"),
                 SocketError.AddressNotAvailable =>
-                    $"La IP {_engine.ServerAddress} no está configurada en ningún adaptador. Asignala primero como IP fija.",
-                SocketError.AccessDenied => "Sin permiso para usar el puerto 67. Ejecutá la app como administrador.",
-                _ => $"No se pudo abrir el puerto 67: {ex.Message}",
+                    L.T("La IP {0} no está configurada en ningún adaptador. Asignala primero como IP fija.", _engine.ServerAddress),
+                SocketError.AccessDenied => L.T("Sin permiso para usar el puerto 67. Ejecutá la app como administrador."),
+                _ => L.T("No se pudo abrir el puerto 67: {0}", ex.Message),
             }, ex);
         }
 
         _socket = socket;
         _cts = new CancellationTokenSource();
         _loop = Task.Run(() => ReceiveLoopAsync(socket, _cts.Token));
-        Log?.Invoke($"Servidor DHCP iniciado en {_engine.ServerAddress}:67");
+        Log?.Invoke(L.T("Servidor DHCP iniciado en {0}:67", _engine.ServerAddress));
     }
 
     public async Task StopAsync()
@@ -71,7 +72,7 @@ public sealed class DhcpServer : IAsyncDisposable
         _leases.Flush();
         _socket = null;
         _loop = null;
-        Log?.Invoke("Servidor DHCP detenido.");
+        Log?.Invoke(L.T("Servidor DHCP detenido."));
     }
 
     private async Task ReceiveLoopAsync(Socket socket, CancellationToken ct)
@@ -101,7 +102,7 @@ public sealed class DhcpServer : IAsyncDisposable
                 if (now - _lastDropReport > TimeSpan.FromSeconds(30))
                 {
                     _lastDropReport = now;
-                    Log?.Invoke($"Demasiados paquetes DHCP: se descartaron {_limiter.Dropped} en total (posible inundación).");
+                    Log?.Invoke(L.T("Demasiados paquetes DHCP: se descartaron {0} en total (posible inundación).", _limiter.Dropped));
                 }
                 continue;
             }
@@ -115,7 +116,7 @@ public sealed class DhcpServer : IAsyncDisposable
             catch (OperationCanceledException) { break; }
             catch (Exception ex)
             {
-                Log?.Invoke($"Error procesando {request}: {ex.Message}");
+                Log?.Invoke(L.T("Error procesando {0}: {1}", request, ex.Message));
             }
         }
     }

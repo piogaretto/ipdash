@@ -25,6 +25,8 @@ puerto UDP 67. Eso la vuelve un objetivo interesante, así que el diseño parte 
 | Carpeta `%ProgramData%\IpDash` | Un usuario sin privilegios planta archivos o links que la app (elevada) lee o sobrescribe | La carpeta se crea con dueño Administradores y permisos de escritura solo para Administradores y SYSTEM. Si ya existía con otro dueño o era un link, se aparta y se crea una nueva. Las escrituras son atómicas (archivo temporal + reemplazo). |
 | Firewall de Windows | Exponer el puerto 67 | La regla solo permite UDP 67 y solo para el ejecutable de IpDash. El servidor escucha únicamente en la IP del adaptador elegido. |
 | Descarga de la lista de fabricantes | Archivo malicioso o enorme | Solo HTTPS al sitio del IEEE, solo cuando el usuario la pide, con límite de tamaño, y se procesa como texto. |
+| Respuestas DNS (pestaña Diagnóstico) | Mensajes manipulados, bucles de compresión | Cliente propio con lectura acotada: punteros solo hacia atrás y con tope, longitudes verificadas, ID y origen de la respuesta comprobados; probado con 20.000 respuestas aleatorias. |
+| Entradas de diagnóstico | Abuso como herramienta de ataque | Destino validado (IP o nombre DNS), como máximo 1024 puertos y 1000 pings por ejecución, sin ejecutar comandos del sistema. |
 | Dependencias | Paquetes con vulnerabilidades | NuGet audit hace fallar el build ante vulnerabilidades conocidas; Dependabot propone actualizaciones; CodeQL analiza el código en cada cambio. |
 
 Fuera de alcance: DHCP no tiene autenticación, así que cualquier equipo de la red puede pedir direcciones o
@@ -32,7 +34,7 @@ agotar el rango. Eso es una limitación del protocolo, no de IpDash. Usalo en re
 
 ## Verificar un ejecutable
 
-Cada build de GitHub Actions publica `SHA256SUMS.txt` y una atestación de procedencia firmada:
+Cada build de GitHub Actions publica `SHA256SUMS.txt`, el SBOM `IpDash.spdx.json` (lista de todas las librerías incluidas) y una atestación de procedencia firmada:
 
 ```powershell
 gh attestation verify IpDash.exe --repo piogaretto/ipdash

@@ -1,3 +1,4 @@
+using IpDash.Core.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -84,14 +85,14 @@ public partial class AdaptersViewModel : ObservableObject
     {
         if (SelectedProfile is null) return;
         LoadEditor(SelectedProfile);
-        SetStatus($"Perfil \"{SelectedProfile.Name}\" cargado. Revisalo y tocá Aplicar.");
+        SetStatus(L.T("Perfil \"{0}\" cargado. Revisalo y tocá Aplicar.", SelectedProfile.Name));
     }
 
     [RelayCommand]
     private void SaveProfile()
     {
         var name = NewProfileName.Trim();
-        if (name.Length == 0) { SetStatus("Escribí un nombre para el perfil.", true); return; }
+        if (name.Length == 0) { SetStatus(L.T("Escribí un nombre para el perfil."), true); return; }
         var profile = EditorProfile();
         profile.Name = name;
         // A DHCP profile keeps the DNS choice; a static one never takes DNS from DHCP.
@@ -103,7 +104,7 @@ public partial class AdaptersViewModel : ObservableObject
         else Profiles.Add(profile);
         SelectedProfile = profile;
         PersistProfiles();
-        SetStatus($"Perfil \"{name}\" guardado.", Wpf.Ui.Controls.InfoBarSeverity.Success);
+        SetStatus(L.T("Perfil \"{0}\" guardado.", name), Wpf.Ui.Controls.InfoBarSeverity.Success);
     }
 
     [RelayCommand]
@@ -113,7 +114,7 @@ public partial class AdaptersViewModel : ObservableObject
         if (profile is null) return;
         Profiles.Remove(profile);
         PersistProfiles();
-        SetStatus($"Perfil \"{profile.Name}\" eliminado.");
+        SetStatus(L.T("Perfil \"{0}\" eliminado.", profile.Name));
     }
 
     /// <summary>Applies what is in the editor.</summary>
@@ -143,10 +144,10 @@ public partial class AdaptersViewModel : ObservableObject
     {
         if (_undo is not { } undo) return;
         var adapter = Adapters.FirstOrDefault(x => x.Id == undo.AdapterId);
-        if (adapter is null) { SetStatus("El adaptador ya no está disponible.", true); return; }
+        if (adapter is null) { SetStatus(L.T("El adaptador ya no está disponible."), true); return; }
         SelectedAdapter = adapter;
         LoadEditor(undo.Profile);
-        await ApplyProfileAsync(adapter, undo.Profile, "configuración anterior", recordUndo: false);
+        await ApplyProfileAsync(adapter, undo.Profile, L.T("configuración anterior"), recordUndo: false);
         _undo = null;
         OnPropertyChanged(nameof(CanUndo));
         UndoCommand.NotifyCanExecuteChanged();
@@ -160,6 +161,16 @@ public partial class AdaptersViewModel : ObservableObject
         DnsFromDhcp = false;
         Dns1 = parts[0];
         Dns2 = parts.ElementAtOrDefault(1) ?? "";
+    }
+
+    /// <summary>Used by the tray menu: applies a profile (or DHCP when null) and returns the outcome.</summary>
+    public async Task<(bool Ok, string Message)> ApplyFromTrayAsync(AdapterInfo adapter, IpProfile? profile)
+    {
+        var target = profile?.Clone() ?? new IpProfile { UseDhcp = true, DnsFromDhcp = true };
+        SelectedAdapter = Adapters.FirstOrDefault(a => a.Id == adapter.Id) ?? adapter;
+        LoadEditor(target);
+        await ApplyProfileAsync(adapter, target, profile?.Name);
+        return (StatusSeverity == Wpf.Ui.Controls.InfoBarSeverity.Success, Status);
     }
 
     private (string AdapterId, IpProfile Profile)? _undo;
@@ -179,41 +190,41 @@ public partial class AdaptersViewModel : ObservableObject
         if (!profile.UseDhcp && IpUtil.TryParse(profile.Address, out var ip)
             && adapter.Addresses.All(x => x.Address != ip.ToString()))
         {
-            SetStatus($"Verificando que {ip} esté libre…");
+            SetStatus(L.T("Verificando que {0} esté libre…", ip));
             IsBusy = true;
             var inUse = await IpConflictDetector.IsInUseAsync(ip);
             IsBusy = false;
             if (inUse && System.Windows.MessageBox.Show(
-                    $"Otro equipo ya responde en {ip}. Si la usás puede haber un conflicto de IP.\n\n¿Aplicar de todas formas?",
+                    L.T("Otro equipo ya responde en {0}. Si la usás puede haber un conflicto de IP.\n\n¿Aplicar de todas formas?", ip),
                     "IpDash", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning)
                 != System.Windows.MessageBoxResult.Yes)
             {
-                SetStatus($"Cancelado: {ip} está en uso en la red.", Wpf.Ui.Controls.InfoBarSeverity.Warning);
+                SetStatus(L.T("Cancelado: {0} está en uso en la red.", ip), Wpf.Ui.Controls.InfoBarSeverity.Warning);
                 return;
             }
         }
 
         var previous = adapter.ToProfile();
         IsBusy = true;
-        SetStatus("Aplicando…");
+        SetStatus(L.T("Aplicando…"));
         try
         {
             await AdapterService.ApplyAsync(adapter.InterfaceIndex, profile);
             var summary = profile.UseDhcp
-                ? "DHCP"
-                : $"{profile.Address} / {profile.SubnetMask}, gw {(string.IsNullOrWhiteSpace(profile.Gateway) ? "ninguno" : profile.Gateway)}";
+                ? L.T("DHCP")
+                : L.T("{0} / {1}, gw {2}", profile.Address, profile.SubnetMask, string.IsNullOrWhiteSpace(profile.Gateway) ? L.T("ninguno") : profile.Gateway);
             if (label is not null) summary = $"{label} ({summary})";
-            _log.Add($"Adaptador \"{adapter.Name}\" → {summary}");
+            _log.Add(L.T("Adaptador \"{0}\" → {1}", adapter.Name, summary));
             if (recordUndo) _undo = (adapter.Id, previous);
             // Windows takes a moment to report the new address (longer when waiting for a DHCP lease).
             await Task.Delay(profile.UseDhcp ? 3000 : 1000);
             Refresh();
-            SetStatus($"Listo: \"{adapter.Name}\" ahora usa {summary}.", Wpf.Ui.Controls.InfoBarSeverity.Success);
+            SetStatus(L.T("Listo: \"{0}\" ahora usa {1}.", adapter.Name, summary), Wpf.Ui.Controls.InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            SetStatus($"No se pudo aplicar: {ex.Message}", true);
-            _log.Add($"Error al configurar \"{adapter.Name}\": {ex.Message}");
+            SetStatus(L.T("No se pudo aplicar: {0}", ex.Message), true);
+            _log.Add(L.T("Error al configurar \"{0}\": {1}", adapter.Name, ex.Message));
         }
         finally
         {
@@ -260,9 +271,9 @@ public partial class AdaptersViewModel : ObservableObject
     public string SelectedSummary => SelectedAdapter is not { } a ? ""
         : string.Join("   ·   ", new[]
         {
-            a.Addresses.Count > 0 ? string.Join(", ", a.Addresses) : "sin IP",
-            a.Gateways.Count > 0 ? $"gw {string.Join(", ", a.Gateways)}" : "sin gateway",
-            a.DnsServers.Count > 0 ? $"DNS {string.Join(", ", a.DnsServers)}" : "sin DNS",
+            a.Addresses.Count > 0 ? string.Join(", ", a.Addresses) : L.T("sin IP"),
+            a.Gateways.Count > 0 ? $"gw {string.Join(", ", a.Gateways)}" : L.T("sin gateway"),
+            a.DnsServers.Count > 0 ? $"DNS {string.Join(", ", a.DnsServers)}" : L.T("sin DNS"),
             a.Mac.Length > 0 ? a.Mac : "",
         }.Where(x => x.Length > 0));
 
