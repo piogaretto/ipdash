@@ -10,6 +10,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Los leases pasan a estar dentro de **Servidor DHCP**, en la pestaña *Leases* junto a *Configuración*, con un contador de equipos activos. Al iniciar el servidor se muestra esa pestaña.
 - El formulario del servidor DHCP ocupa menos: rango, máscara y gateway en una sola fila; DNS, duración y dominio en otra.
 
+### Seguridad
+- El `.exe` ya no descomprime sus librerías nativas en `%TEMP%` (escribible sin ser administrador): las pone en `%ProgramData%\IpDash\runtime`, protegida, antes de cargarlas. Evita que un programa sin privilegios use IpDash para ganar permisos de administrador.
+- Las llamadas nativas solo cargan DLL de System32.
+- Acciones de GitHub fijadas por hash de commit.
+
 ## [0.4.0]
 
 Primera versión pública (beta).

@@ -37,6 +37,13 @@ public static class SecureFolder
         return note;
     }
 
+    /// <summary>True when the folder exists, is not a link and is owned by Administrators or SYSTEM.</summary>
+    public static bool IsTrusted(string path)
+    {
+        var dir = new DirectoryInfo(path);
+        return dir.Exists && IsTrusted(dir);
+    }
+
     private static bool IsTrusted(DirectoryInfo dir)
     {
         if (dir.Attributes.HasFlag(FileAttributes.ReparsePoint)) return false; // junction or symlink
