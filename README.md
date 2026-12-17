@@ -1,0 +1,54 @@
+# IpDash
+
+App de escritorio para Windows que junta dos cosas que suelen requerir varias ventanas o comandos:
+
+- **Servidor DHCP** configurable: rango de IPs, máscara, gateway, DNS, dominio, duración del lease y reservas por MAC. Muestra los leases en vivo y un registro de cada DISCOVER / OFFER / REQUEST / ACK.
+- **Cambio rápido de IP** en cualquier adaptador: IP fija, máscara, gateway y DNS, o volver a DHCP con un clic. Se pueden guardar perfiles ("Casa", "Laboratorio", etc.).
+
+Interfaz Fluent (estilo Windows 11) con [WPF-UI](https://github.com/lepoco/wpfui), tema claro/oscuro automático.
+
+## Descargar
+
+Cada push a `main` compila `IpDash.exe` en GitHub Actions (pestaña **Actions** → último run → artifact `IpDash-win-x64`).
+Los tags `v*` publican el `.exe` en **Releases**. Es un único ejecutable, no necesita instalar .NET.
+
+La app pide permisos de administrador al abrir: los necesita para cambiar la configuración de red y para escuchar en el puerto UDP 67.
+
+## Uso típico: darle IP a un equipo conectado por cable
+
+1. **Servidor DHCP** → elegí el adaptador Ethernet.
+2. Si no tiene IP fija, poné `192.168.50.1` como IP del servidor y tocá **Poner esta IP fija en el adaptador**.
+3. **Sugerir** completa el rango, gateway y DNS. Ajustalos si querés.
+4. **Iniciar servidor**. La primera vez se crea una regla del Firewall de Windows para UDP 67.
+5. En **Leases** vas a ver el equipo cuando pida IP. Desde ahí podés reservarle esa IP.
+
+## Compilar
+
+Requiere el SDK de .NET 8.
+
+```powershell
+dotnet test
+dotnet run --project src/IpDash.App
+# ejecutable único:
+dotnet publish src/IpDash.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+```
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `src/IpDash.Core` | Lógica sin interfaz: protocolo DHCP (RFC 2131/2132), motor de asignación, leases, configuración de adaptadores vía `netsh`. |
+| `src/IpDash.App` | App WPF (MVVM con CommunityToolkit.Mvvm + WPF-UI). |
+| `tests/IpDash.Core.Tests` | Tests xUnit del protocolo y del motor DHCP. |
+
+La configuración y los leases se guardan en `%ProgramData%\IpDash\`.
+
+## Limitaciones actuales
+
+- Un solo rango (scope) a la vez, solo IPv4.
+- Las respuestas a clientes nuevos van por broadcast (funciona con todos los clientes DHCP).
+- No reemplaza a un servidor DHCP de producción; está pensado para laboratorio, configuración de equipos y redes chicas.
+
+## Licencia
+
+[MIT](LICENSE)

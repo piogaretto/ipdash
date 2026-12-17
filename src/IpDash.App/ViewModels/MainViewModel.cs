@@ -1,0 +1,40 @@
+using System.Security.Principal;
+using IpDash.Core.Dhcp;
+using IpDash.Core.Settings;
+
+namespace IpDash.App.ViewModels;
+
+public sealed class MainViewModel
+{
+    private readonly SettingsStore _store = new();
+    private readonly AppSettings _settings;
+
+    public LogViewModel Log { get; } = new();
+    public AdaptersViewModel Adapters { get; }
+    public DhcpViewModel Dhcp { get; }
+    public LeasesViewModel Leases { get; }
+
+    public bool IsAdmin { get; } = OperatingSystem.IsWindows()
+        && new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
+
+    public string Version { get; } = typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "";
+
+    public MainViewModel()
+    {
+        _settings = _store.Load();
+        var leases = new LeaseStore(_store.LeasesPath);
+
+        Dhcp = new DhcpViewModel(_settings, Save, leases, Log);
+        Adapters = new AdaptersViewModel(_settings, Save, Log);
+        Adapters.AdaptersChanged += (_, _) => Dhcp.UpdateAdapters(Adapters.Adapters);
+        Dhcp.UpdateAdapters(Adapters.Adapters);
+        Dhcp.AdaptersModified += (_, _) => Adapters.Refresh();
+        Leases = new LeasesViewModel(leases, Dhcp);
+
+        if (!IsAdmin) Log.Add("La app no tiene permisos de administrador: no podrá cambiar IPs ni servir DHCP.");
+    }
+
+    private void Save() => _store.Save(_settings);
+
+    public async Task ShutdownAsync() => await Dhcp.StopAsync();
+}

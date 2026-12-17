@@ -1,0 +1,299 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using IpDash.Core.Dhcp;
+using IpDash.Core.Net;
+using IpDash.Core.Settings;
+
+namespace IpDash.App.ViewModels;
+
+public partial class ReservationRow : ObservableObject
+{
+    [ObservableProperty] private string _mac = "";
+    [ObservableProperty] private string _ip = "";
+    [ObservableProperty] private string _name = "";
+}
+
+public partial class DhcpViewModel : ObservableObject
+{
+    private readonly AppSettings _settings;
+    private readonly Action _saveSettings;
+    private readonly LeaseStore _leases;
+    private readonly LogViewModel _log;
+    private DhcpServer? _server;
+
+    public ObservableCollection<AdapterInfo> Adapters { get; } = [];
+    public ObservableCollection<ReservationRow> Reservations { get; } = [];
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(AdapterAddresses))] private AdapterInfo? _selectedAdapter;
+    [ObservableProperty] private string _serverAddress = "";
+    [ObservableProperty] private string _poolStart = "";
+    [ObservableProperty] private string _poolEnd = "";
+    [ObservableProperty] private string _subnetMask = "";
+    [ObservableProperty] private string _router = "";
+    [ObservableProperty] private string _dns1 = "";
+    [ObservableProperty] private string _dns2 = "";
+    [ObservableProperty] private string _domainName = "";
+    [ObservableProperty] private string _leaseHours = "24";
+    [ObservableProperty] private bool _pingBeforeOffer = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStopped), nameof(StateText))]
+    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand))]
+    private bool _isRunning;
+
+    [ObservableProperty] private string _status = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasStatus))] private Wpf.Ui.Controls.InfoBarSeverity _statusSeverity;
+    [ObservableProperty] private string _validationText = "";
+
+    public bool HasStatus
+    {
+        get => Status.Length > 0;
+        set { if (!value) Status = ""; }
+    }
+
+    partial void OnStatusChanged(string value) => OnPropertyChanged(nameof(HasStatus));
+
+    public bool IsStopped => !IsRunning;
+    public string StateText => IsRunning ? $"En ejecución en {ServerAddress}" : "Detenido";
+    public IEnumerable<string> AdapterAddresses => SelectedAdapter?.Addresses.Select(a => a.Address) ?? [];
+
+    public DhcpViewModel(AppSettings settings, Action saveSettings, LeaseStore leases, LogViewModel log)
+    {
+        _settings = settings;
+        _saveSettings = saveSettings;
+        _leases = leases;
+        _log = log;
+        LoadFromConfig(settings.Dhcp);
+    }
+
+    public void UpdateAdapters(IEnumerable<AdapterInfo> adapters)
+    {
+        var selectedId = SelectedAdapter?.Id ?? _settings.Dhcp.InterfaceId;
+        Adapters.Clear();
+        foreach (var a in adapters) Adapters.Add(a);
+        // Keep the current choice without overwriting the fields the user typed.
+        _suppressAdapterFill = true;
+        SelectedAdapter = Adapters.FirstOrDefault(a => a.Id == selectedId);
+        _suppressAdapterFill = false;
+    }
+
+    private bool _suppressAdapterFill;
+
+    partial void OnSelectedAdapterChanged(AdapterInfo? value)
+    {
+        if (_suppressAdapterFill || value is null) return;
+        if (string.IsNullOrEmpty(value.PrimaryAddress) || value.PrimaryAddress.StartsWith("169.254.", StringComparison.Ordinal))
+        {
+            SetStatus($"\"{value.Name}\" no tiene una IP utilizable. Asignale una IP fija en Adaptadores (por ejemplo 192.168.50.1 / 255.255.255.0).", Wpf.Ui.Controls.InfoBarSeverity.Warning);
+            return;
+        }
+        ServerAddress = value.PrimaryAddress;
+        SubnetMask = value.PrimaryMask;
+        if (value.DhcpEnabled)
+            SetStatus($"\"{value.Name}\" obtiene su IP por DHCP. Para servir DHCP conviene que tenga IP fija.", Wpf.Ui.Controls.InfoBarSeverity.Warning);
+        else
+            SetStatus("");
+        SuggestPool();
+    }
+
+    /// <summary>Fills pool, gateway and DNS with sensible values for the server's subnet.</summary>
+    [RelayCommand]
+    private void SuggestPool()
+    {
+        if (!IpUtil.TryParse(ServerAddress, out var server) || !IpUtil.TryParse(SubnetMask, out var mask) || !IpUtil.IsValidMask(mask))
+            return;
+        var net = IpUtil.ToUInt32(IpUtil.Network(server, mask));
+        var bcast = IpUtil.ToUInt32(IpUtil.Broadcast(server, mask));
+        var size = bcast - net - 1;
+        if (size < 4) return;
+
+        uint start, end;
+        if (size >= 254) { start = net + 100; end = Math.Min(net + 200, bcast - 1); }
+        else { start = net + 1 + size / 4; end = bcast - 1; }
+        var s = IpUtil.ToUInt32(server);
+        if (s >= start && s <= end) { start = s + 1 <= end ? s + 1 : start; }
+
+        PoolStart = IpUtil.ToAddress(start).ToString();
+        PoolEnd = IpUtil.ToAddress(end).ToString();
+        if (string.IsNullOrWhiteSpace(Router) || !IpUtil.TryParse(Router, out var r) || !IpUtil.SameSubnet(r, server, mask))
+            Router = ServerAddress;
+        if (string.IsNullOrWhiteSpace(Dns1)) { Dns1 = "8.8.8.8"; Dns2 = "1.1.1.1"; }
+    }
+
+    /// <summary>Raised after this view model changed an adapter, so the adapter list can be reloaded.</summary>
+    public event EventHandler? AdaptersModified;
+
+    /// <summary>Gives the selected adapter the server address as a static IP (the usual first step).</summary>
+    [RelayCommand]
+    private async Task ConfigureAdapterAsync()
+    {
+        if (SelectedAdapter is not { } adapter || !OperatingSystem.IsWindows()) return;
+        var profile = new IpProfile { Address = ServerAddress.Trim(), SubnetMask = SubnetMask.Trim(), DnsFromDhcp = false };
+        var errors = profile.Validate();
+        if (errors.Count > 0) { SetStatus(string.Join("\n", errors), true); return; }
+        try
+        {
+            await AdapterService.ApplyAsync(adapter.InterfaceIndex, profile);
+            _log.Add($"Adaptador \"{adapter.Name}\" → IP fija {profile.Address} / {profile.SubnetMask}");
+            await Task.Delay(1000);
+            AdaptersModified?.Invoke(this, EventArgs.Empty);
+            SetStatus($"\"{adapter.Name}\" ahora tiene la IP fija {profile.Address}. Ya podés iniciar el servidor.", Wpf.Ui.Controls.InfoBarSeverity.Success);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"No se pudo configurar el adaptador: {ex.Message}", true);
+        }
+    }
+
+    [RelayCommand]
+    private void AddReservation() => Reservations.Add(new ReservationRow());
+
+    public void AddReservation(string mac, string ip, string name)
+    {
+        if (Reservations.Any(r => DhcpPacket.TryNormalizeMac(r.Mac, out var m) && m == mac)) return;
+        Reservations.Add(new ReservationRow { Mac = mac, Ip = ip, Name = name });
+        SaveConfig(BuildConfig());
+    }
+
+    [RelayCommand]
+    private void RemoveReservation(ReservationRow? row)
+    {
+        if (row is not null) Reservations.Remove(row);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsStopped))]
+    private async Task StartAsync()
+    {
+        var config = BuildConfig();
+        var errors = config.Validate();
+        if (SelectedAdapter is null) errors.Insert(0, "Elegí el adaptador de red donde servir DHCP.");
+        else if (!SelectedAdapter.Addresses.Any(a => a.Address == config.ServerAddress))
+            errors.Insert(0, $"La IP del servidor ({config.ServerAddress}) no está configurada en \"{SelectedAdapter.Name}\".");
+        if (errors.Count > 0) { SetStatus(string.Join("\n", errors), true); return; }
+
+        SaveConfig(config);
+        try
+        {
+            if (OperatingSystem.IsWindows() && Environment.ProcessPath is { } exe)
+            {
+                if (await WindowsFirewall.EnsureDhcpRuleAsync(exe))
+                    _log.Add("Se creó la regla del Firewall de Windows para UDP 67.");
+            }
+        }
+        catch (Exception ex)
+        {
+            _log.Add($"Aviso: {ex.Message}");
+        }
+
+        try
+        {
+            var server = new DhcpServer(config, _leases);
+            server.Log += _log.Add;
+            server.Start();
+            _server = server;
+            IsRunning = true;
+            SetStatus($"Sirviendo DHCP en \"{SelectedAdapter!.Name}\" ({config.PoolStart} – {config.PoolEnd}).", Wpf.Ui.Controls.InfoBarSeverity.Success);
+        }
+        catch (Exception ex)
+        {
+            SetStatus(ex.Message, true);
+            _log.Add($"No se pudo iniciar: {ex.Message}");
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsRunning))]
+    public async Task StopAsync()
+    {
+        if (_server is null) return;
+        await _server.StopAsync();
+        _server = null;
+        IsRunning = false;
+        SetStatus("");
+    }
+
+    private static readonly HashSet<string> ConfigFields =
+    [
+        nameof(ServerAddress), nameof(PoolStart), nameof(PoolEnd), nameof(SubnetMask), nameof(Router),
+        nameof(Dns1), nameof(Dns2), nameof(LeaseHours),
+    ];
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is { } name && ConfigFields.Contains(name))
+            ValidationText = string.Join("\n", BuildConfig().Validate());
+    }
+
+    public string PoolSizeText =>
+        IpUtil.TryParse(PoolStart, out var a) && IpUtil.TryParse(PoolEnd, out var b) && IpUtil.ToUInt32(b) >= IpUtil.ToUInt32(a)
+            ? $"{IpUtil.ToUInt32(b) - IpUtil.ToUInt32(a) + 1} direcciones disponibles"
+            : "";
+
+    partial void OnPoolStartChanged(string value) => OnPropertyChanged(nameof(PoolSizeText));
+    partial void OnPoolEndChanged(string value) => OnPropertyChanged(nameof(PoolSizeText));
+
+    private DhcpServerConfig BuildConfig() => new()
+    {
+        InterfaceId = SelectedAdapter?.Id ?? "",
+        ServerAddress = ServerAddress.Trim(),
+        PoolStart = PoolStart.Trim(),
+        PoolEnd = PoolEnd.Trim(),
+        SubnetMask = SubnetMask.Trim(),
+        Router = Router.Trim(),
+        DnsServers = new[] { Dns1, Dns2 }.Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d.Trim()).ToList(),
+        DomainName = DomainName.Trim(),
+        LeaseTimeSeconds = ParseHours(LeaseHours),
+        PingBeforeOffer = PingBeforeOffer,
+        Reservations = Reservations
+            .Where(r => !string.IsNullOrWhiteSpace(r.Mac) || !string.IsNullOrWhiteSpace(r.Ip))
+            .Select(r => new DhcpReservation
+            {
+                Mac = DhcpPacket.TryNormalizeMac(r.Mac, out var m) ? m : r.Mac.Trim(),
+                Ip = r.Ip.Trim(),
+                Name = r.Name.Trim(),
+            }).ToList(),
+    };
+
+    private void LoadFromConfig(DhcpServerConfig c)
+    {
+        ServerAddress = c.ServerAddress;
+        PoolStart = c.PoolStart;
+        PoolEnd = c.PoolEnd;
+        SubnetMask = c.SubnetMask;
+        Router = c.Router;
+        Dns1 = c.DnsServers.ElementAtOrDefault(0) ?? "";
+        Dns2 = c.DnsServers.ElementAtOrDefault(1) ?? "";
+        DomainName = c.DomainName;
+        LeaseHours = (c.LeaseTimeSeconds / 3600.0).ToString("0.##", CultureInfo.CurrentCulture);
+        PingBeforeOffer = c.PingBeforeOffer;
+        Reservations.Clear();
+        foreach (var r in c.Reservations) Reservations.Add(new ReservationRow { Mac = r.Mac, Ip = r.Ip, Name = r.Name });
+    }
+
+    private void SaveConfig(DhcpServerConfig config)
+    {
+        _settings.Dhcp = config;
+        try { _saveSettings(); }
+        catch (Exception ex) { Debug.WriteLine(ex); }
+    }
+
+    private static int ParseHours(string text)
+    {
+        text = text.Trim().Replace(',', '.');
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var h) && h > 0
+            ? (int)Math.Round(h * 3600)
+            : 0;
+    }
+
+    private void SetStatus(string text, bool error = false) =>
+        SetStatus(text, error ? Wpf.Ui.Controls.InfoBarSeverity.Error : Wpf.Ui.Controls.InfoBarSeverity.Informational);
+
+    private void SetStatus(string text, Wpf.Ui.Controls.InfoBarSeverity severity)
+    {
+        StatusSeverity = severity;
+        Status = text;
+    }
+}
