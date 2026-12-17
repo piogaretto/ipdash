@@ -6,6 +6,7 @@ public static partial class Strings
     public static readonly IReadOnlyDictionary<string, string> English = new Dictionary<string, string>
     {
         ["La lista es demasiado grande."] = "The list is too large.",
+        ["La lista no vino del sitio del IEEE."] = "The list did not come from the IEEE site.",
         ["La lista descargada no tiene el formato esperado."] = "The downloaded list doesn't have the expected format.",
         ["Formato: 192.168.1.0/24"] = "Format: 192.168.1.0/24",
         ["La IP inicial no es válida."] = "The start IP is not valid.",

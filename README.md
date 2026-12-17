@@ -1,6 +1,6 @@
 # IpDash
 
-[![build](https://github.com/piogaretto/ipdash/actions/workflows/build.yml/badge.svg)](https://github.com/piogaretto/ipdash/actions/workflows/build.yml) [![codeql](https://github.com/piogaretto/ipdash/actions/workflows/codeql.yml/badge.svg)](https://github.com/piogaretto/ipdash/actions/workflows/codeql.yml) [![license](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+[![build](https://github.com/piogaretto/ipdash/actions/workflows/build.yml/badge.svg)](https://github.com/piogaretto/ipdash/actions/workflows/build.yml) [![codeql](https://github.com/piogaretto/ipdash/actions/workflows/codeql.yml/badge.svg)](https://github.com/piogaretto/ipdash/actions/workflows/codeql.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/piogaretto/ipdash/badge)](https://scorecard.dev/viewer/?uri=github.com/piogaretto/ipdash) [![license](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 
 App de escritorio para Windows que junta dos cosas que suelen requerir varias ventanas o comandos:
 

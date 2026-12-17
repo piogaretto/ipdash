@@ -23,7 +23,9 @@ public static class TextSafety
     public static string Printable(string? value, int maxLength = 200)
     {
         if (string.IsNullOrEmpty(value)) return "";
-        var clean = new string(value.Where(c => !char.IsControl(c)).Take(maxLength).ToArray());
+        // Also drops invisible format characters (bidi overrides, zero-width) that can disguise text.
+        var clean = new string(value.Where(c => !char.IsControl(c) && char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format)
+            .Take(maxLength).ToArray());
         return clean.Trim();
     }
 

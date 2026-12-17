@@ -14,6 +14,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - El `.exe` ya no descomprime sus librerías nativas en `%TEMP%` (escribible sin ser administrador): las pone en `%ProgramData%\IpDash\runtime`, protegida, antes de cargarlas. Evita que un programa sin privilegios use IpDash para ganar permisos de administrador.
 - Las llamadas nativas solo cargan DLL de System32.
 - Acciones de GitHub fijadas por hash de commit.
+- Política de mitigación de Windows: sin DLL desde la red ni de integridad baja; DLL de Windows primero desde System32.
+- La descarga de la lista del IEEE rechaza redirecciones fuera de `ieee.org`/HTTPS y no usa cookies.
+- Los textos externos pierden caracteres invisibles (bidi, ancho cero) que podrían disfrazarlos.
+- OpenSSF Scorecard semanal.
 
 ## [0.4.0]
 

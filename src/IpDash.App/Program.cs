@@ -21,6 +21,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (OperatingSystem.IsWindows()) Mitigations.Apply();
         try
         {
             switch (CheckNativeLibraries(out var safeDir))
@@ -112,4 +113,26 @@ internal static class NativeMessageBox
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public static int Show(string text) => MessageBoxW(IntPtr.Zero, text, "IpDash", MB_OK | MB_ICONERROR);
+}
+
+/// <summary>Windows process mitigations that cost nothing for a normal run.</summary>
+internal static class Mitigations
+{
+    private const int ProcessImageLoadPolicy = 10;
+    private const uint NoRemoteImages = 0x1, NoLowMandatoryLabelImages = 0x2, PreferSystem32Images = 0x4;
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+    private static extern bool SetProcessMitigationPolicy(int policy, ref uint buffer, nuint length);
+
+    /// <summary>
+    /// Never load DLLs from network shares or from files written by low-integrity processes (browser downloads in
+    /// progress, sandboxed apps), and take Windows DLLs from System32 before any copy next to the exe.
+    /// </summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public static void Apply()
+    {
+        var flags = NoRemoteImages | NoLowMandatoryLabelImages | PreferSystem32Images;
+        // Best effort: an older Windows that lacks a flag just keeps its defaults.
+        _ = SetProcessMitigationPolicy(ProcessImageLoadPolicy, ref flags, sizeof(uint));
+    }
 }

@@ -41,6 +41,9 @@ public sealed class OuiDatabase
     {
         using var response = await http.GetAsync(SourceUrl, HttpCompletionOption.ResponseHeadersRead, ct);
         response.EnsureSuccessStatusCode();
+        // Redirects may only stay on the IEEE site and on HTTPS.
+        var final = response.RequestMessage?.RequestUri;
+        if (final is null || !IsTrustedSource(final)) throw new InvalidDataException(L.T("La lista no vino del sitio del IEEE."));
         if (response.Content.Headers.ContentLength > MaxBytes) throw new InvalidDataException(L.T("La lista es demasiado grande."));
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         using var limited = new MemoryStream();
@@ -58,6 +61,10 @@ public sealed class OuiDatabase
         Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
         await File.WriteAllTextAsync(CachePath, csv, Encoding.UTF8, ct);
     }
+
+    internal static bool IsTrustedSource(Uri uri) =>
+        uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort &&
+        (uri.Host.Equals("ieee.org", StringComparison.OrdinalIgnoreCase) || uri.Host.EndsWith(".ieee.org", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Parses IEEE oui.csv: Registry,Assignment,Organization Name,Organization Address.</summary>
     internal void Load(string csv)

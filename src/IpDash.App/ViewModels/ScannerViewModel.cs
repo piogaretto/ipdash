@@ -179,7 +179,8 @@ public partial class ScannerViewModel : ObservableObject
         try
         {
             SetStatus(L.T("Descargando la lista de fabricantes del IEEE…"), InfoBarSeverity.Informational);
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+            using var handler = new SocketsHttpHandler { MaxAutomaticRedirections = 3, UseCookies = false };
+            using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("IpDash");
             await _oui.DownloadAsync(http);
             VendorsMissing = false;
