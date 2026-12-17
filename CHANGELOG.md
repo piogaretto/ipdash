@@ -9,6 +9,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - El menú lateral se pliega a íconos cuando la ventana es angosta.
 - Los leases pasan a estar dentro de **Servidor DHCP**, en la pestaña *Leases* junto a *Configuración*, con un contador de equipos activos. Al iniciar el servidor se muestra esa pestaña.
 - El formulario del servidor DHCP ocupa menos: rango, máscara y gateway en una sola fila; DNS, duración y dominio en otra.
+- Animaciones suaves: transición entre secciones y pestañas, indicador del servidor que late mientras está activo y avisos de la bandeja que aparecen y se van con un fundido. Respetan la opción de Windows de desactivar animaciones.
+- Los campos de IP y máscara se marcan en rojo mientras lo escrito no es válido, con un ejemplo en el tooltip.
+- Diálogos con estilo Fluent en lugar de los cuadros clásicos de Windows; los botones dicen qué hacen ("Borrar todo", "Aplicar igual").
+- Confirmación antes de eliminar un perfil. Reservar una IP desde Leases muestra un aviso en la página en vez de una ventana.
+- Atajos: Ctrl+1…6 para cada sección, F5 para actualizar adaptadores y leases.
 
 ### Seguridad
 - El `.exe` ya no descomprime sus librerías nativas en `%TEMP%` (escribible sin ser administrador): las pone en `%ProgramData%\IpDash\runtime`, protegida, antes de cargarlas. Evita que un programa sin privilegios use IpDash para ganar permisos de administrador.

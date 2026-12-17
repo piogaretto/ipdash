@@ -5,7 +5,7 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
         SizeToContent="WidthAndHeight" MaxWidth="380">
-    <Border Margin="12" Padding="16,12" CornerRadius="8"
+    <Border x:Name="Root" Margin="12" Padding="16,12" CornerRadius="8"
             Background="{DynamicResource ApplicationBackgroundBrush}"
             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
         <Border.Effect>

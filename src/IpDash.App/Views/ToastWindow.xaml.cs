@@ -20,11 +20,21 @@ public partial class ToastWindow : Window
             var area = SystemParameters.WorkArea;
             Left = area.Right - ActualWidth - 8;
             Top = area.Bottom - ActualHeight - 8;
+            Motion.FadeIn(Root, offsetY: 12, milliseconds: 220);
         };
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(ok ? 4 : 8) };
-        timer.Tick += (_, _) => { timer.Stop(); Close(); };
+        timer.Tick += (_, _) => { timer.Stop(); Dismiss(); };
         timer.Start();
-        MouseLeftButtonUp += (_, _) => Close();
+        MouseLeftButtonUp += (_, _) => Dismiss();
+    }
+
+    private bool _closing;
+
+    private void Dismiss()
+    {
+        if (_closing) return;
+        _closing = true;
+        Motion.FadeOut(Root, Close);
     }
 
     public static void Show(string message, bool ok = true)

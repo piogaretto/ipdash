@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using IpDash.App.ViewModels;
 using IpDash.Core.Localization;
 using IpDash.Core.Net;
@@ -137,15 +138,13 @@ public partial class MainWindow : FluentWindow
 
     // ---- Language -----------------------------------------------------------------------------
 
-    private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
+    private async void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingLanguage || LanguageBox.SelectedValue is not string lang || lang == _vm.Settings.Language) return;
         _vm.Settings.Language = lang;
         _vm.Save();
-        var answer = System.Windows.MessageBox.Show(
-            L.T("El idioma se aplica al reiniciar IpDash. ¿Reiniciar ahora?"), "IpDash",
-            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
-        if (answer != System.Windows.MessageBoxResult.Yes || Environment.ProcessPath is not { } exe) return;
+        var restart = await Dialogs.ConfirmAsync(L.T("Idioma"), L.T("El idioma se aplica al reiniciar IpDash. ¿Reiniciar ahora?"), L.T("Reiniciar"));
+        if (!restart || Environment.ProcessPath is not { } exe) return;
         _exitRequested = true;
         _restartPath = exe;
         Close();
@@ -181,6 +180,26 @@ public partial class MainWindow : FluentWindow
             Process.Start(new ProcessStartInfo(_restartPath) { UseShellExecute = false });
         }
         Application.Current.Shutdown();
+    }
+
+    private static readonly Type[] ShortcutPages =
+        [typeof(AdaptersPage), typeof(DhcpPage), typeof(ScannerPage), typeof(DiagnosticsPage), typeof(LogPage), typeof(SecurityPage)];
+
+    /// <summary>Ctrl+1…6 jump to a section; F5 refreshes the adapters and leases.</summary>
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is >= Key.D1 and <= Key.D6)
+        {
+            Navigation.Navigate(ShortcutPages[e.Key - Key.D1]);
+            e.Handled = true;
+        }
+        else if (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.F5)
+        {
+            _vm.Adapters.RefreshCommand.Execute(null);
+            _vm.Leases.Refresh();
+            e.Handled = true;
+        }
+        base.OnPreviewKeyDown(e);
     }
 
     /// <summary>Creates each page once, bound to its view model.</summary>

@@ -7,11 +7,15 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
+        <ui:InfoBar Title="" Message="{Binding Notice}" Severity="Success" IsClosable="True" Margin="0,0,0,8"
+                    IsOpen="{Binding HasNotice, Mode=TwoWay}" />
+
         <!-- Toolbar: actions on the selected lease, summary and filter -->
-        <DockPanel Margin="0,0,0,8">
+        <DockPanel Grid.Row="1" Margin="0,0,0,8">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <ui:Button Content="{l:T 'Vaciar todo'}" Appearance="Transparent" Command="{Binding ClearAllCommand}" Margin="0,0,8,0" />
                 <TextBlock Text="{l:T 'Mostrar vencidos'}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12"
@@ -37,7 +41,7 @@
             </StackPanel>
         </DockPanel>
 
-        <ui:Card Grid.Row="1" Padding="0" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
+        <ui:Card Grid.Row="2" Padding="0" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
             <Grid>
                 <DataGrid ItemsSource="{Binding Leases}" SelectedItem="{Binding SelectedLease}" AutoGenerateColumns="False"
                           IsReadOnly="True" HeadersVisibility="Column" SelectionMode="Single" BorderThickness="0">

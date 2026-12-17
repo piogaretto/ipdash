@@ -86,20 +86,25 @@ public partial class LeasesViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ClearAll()
+    private async Task ClearAllAsync()
     {
-        if (MessageBox.Show(L.T("¿Borrar todos los leases? Los clientes los volverán a pedir al renovar."), "IpDash",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        if (await Views.Dialogs.ConfirmAsync(L.T("Vaciar leases"),
+                L.T("¿Borrar todos los leases? Los clientes los volverán a pedir al renovar."), L.T("Borrar todo"), danger: true))
             _store.Clear();
     }
+
+    /// <summary>Short confirmation shown above the table after an action.</summary>
+    [ObservableProperty] private string _notice = "";
+    [ObservableProperty] private bool _hasNotice;
 
     [RelayCommand]
     private void Reserve()
     {
         if (SelectedLease is not { } row || string.IsNullOrEmpty(row.Mac)) return;
         _dhcp.AddReservation(row.Mac, row.Ip, row.HostName);
-        MessageBox.Show(L.T("Se reservó {0} para {1}.\nSe aplica la próxima vez que inicies el servidor.", row.Ip, row.Mac), "IpDash",
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        HasNotice = false;
+        Notice = L.T("Se reservó {0} para {1}.\nSe aplica la próxima vez que inicies el servidor.", row.Ip, row.Mac);
+        HasNotice = true;
     }
 
     [RelayCommand]

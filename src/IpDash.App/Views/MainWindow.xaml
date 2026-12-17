@@ -37,27 +37,29 @@
                            OpenPaneLength="200"
                            IsBackButtonVisible="Collapsed"
                            IsPaneToggleVisible="True"
-                           FrameMargin="0">
+                           FrameMargin="0"
+                           Transition="FadeInWithSlide"
+                           TransitionDuration="220">
             <ui:NavigationView.MenuItems>
-                <ui:NavigationViewItem Content="{l:T 'Adaptadores'}" TargetPageType="{x:Type views:AdaptersPage}">
+                <ui:NavigationViewItem Content="{l:T 'Adaptadores'}" ToolTip="Ctrl+1" TargetPageType="{x:Type views:AdaptersPage}">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="NetworkCheck24" /></ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-                <ui:NavigationViewItem Content="{l:T 'Servidor DHCP'}" TargetPageType="{x:Type views:DhcpPage}">
+                <ui:NavigationViewItem Content="{l:T 'Servidor DHCP'}" ToolTip="Ctrl+2" TargetPageType="{x:Type views:DhcpPage}">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Server24" /></ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-                <ui:NavigationViewItem Content="{l:T 'Escáner de red'}" TargetPageType="{x:Type views:ScannerPage}">
+                <ui:NavigationViewItem Content="{l:T 'Escáner de red'}" ToolTip="Ctrl+3" TargetPageType="{x:Type views:ScannerPage}">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Radar20" /></ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-                <ui:NavigationViewItem Content="{l:T 'Diagnóstico'}" TargetPageType="{x:Type views:DiagnosticsPage}">
+                <ui:NavigationViewItem Content="{l:T 'Diagnóstico'}" ToolTip="Ctrl+4" TargetPageType="{x:Type views:DiagnosticsPage}">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Pulse24" /></ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-                <ui:NavigationViewItem Content="{l:T 'Registro'}" TargetPageType="{x:Type views:LogPage}">
+                <ui:NavigationViewItem Content="{l:T 'Registro'}" ToolTip="Ctrl+5" TargetPageType="{x:Type views:LogPage}">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="TextBulletListLtr24" /></ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
             </ui:NavigationView.MenuItems>
 
             <ui:NavigationView.FooterMenuItems>
-                <ui:NavigationViewItem Content="{l:T 'Privacidad y seguridad'}" TargetPageType="{x:Type views:SecurityPage}">
+                <ui:NavigationViewItem Content="{l:T 'Privacidad y seguridad'}" ToolTip="Ctrl+6" TargetPageType="{x:Type views:SecurityPage}">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="ShieldCheckmark24" /></ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
             </ui:NavigationView.FooterMenuItems>
@@ -66,18 +68,7 @@
                 <StackPanel Margin="14,6,14,10">
                     <!-- DHCP server state, always visible -->
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                        <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Fill" Value="{DynamicResource TextFillColorTertiaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Dhcp.IsRunning}" Value="True">
-                                            <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
+                        <Ellipse Style="{StaticResource StatusDot}" Tag="{Binding Dhcp.IsRunning}" />
                         <TextBlock FontSize="12" Text="{Binding Dhcp.StateText, StringFormat='DHCP: {0}'}"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>

@@ -3,6 +3,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:l="clr-namespace:IpDash.App.Localization"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:views="clr-namespace:IpDash.App.Views"
       Title="{l:T 'Adaptadores'}">
     <Grid Margin="20,14,20,16">
         <Grid.RowDefinitions>
@@ -195,7 +196,7 @@
                             </Grid.RowDefinitions>
                             <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Dirección IP'}" />
-                                <ui:TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="192.168.1.50" />
+                                <ui:TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="192.168.1.50" />
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Máscara de subred'}" />
@@ -209,7 +210,7 @@
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="0">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Puerta de enlace (opcional)'}" />
-                                <ui:TextBox Text="{Binding Gateway, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="192.168.1.1" />
+                                <ui:TextBox Text="{Binding Gateway, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="192.168.1.1" />
                             </StackPanel>
                         </Grid>
 
@@ -244,11 +245,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS preferido'}" />
-                                <ui:TextBox Text="{Binding Dns1, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="1.1.1.1" />
+                                <ui:TextBox Text="{Binding Dns1, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="1.1.1.1" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS alternativo'}" />
-                                <ui:TextBox Text="{Binding Dns2, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="8.8.8.8" />
+                                <ui:TextBox Text="{Binding Dns2, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="8.8.8.8" />
                             </StackPanel>
                         </Grid>
 

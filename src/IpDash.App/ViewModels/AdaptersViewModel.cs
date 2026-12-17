@@ -108,10 +108,12 @@ public partial class AdaptersViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void DeleteProfile(IpProfile? profile)
+    private async Task DeleteProfileAsync(IpProfile? profile)
     {
         profile ??= SelectedProfile;
         if (profile is null) return;
+        if (!await Views.Dialogs.ConfirmAsync(L.T("Eliminar perfil"), L.T("¿Eliminar el perfil \"{0}\"?", profile.Name), L.T("Eliminar"), danger: true))
+            return;
         Profiles.Remove(profile);
         PersistProfiles();
         SetStatus(L.T("Perfil \"{0}\" eliminado.", profile.Name));
@@ -194,10 +196,9 @@ public partial class AdaptersViewModel : ObservableObject
             IsBusy = true;
             var inUse = await IpConflictDetector.IsInUseAsync(ip);
             IsBusy = false;
-            if (inUse && System.Windows.MessageBox.Show(
+            if (inUse && !await Views.Dialogs.ConfirmAsync(L.T("Posible conflicto de IP"),
                     L.T("Otro equipo ya responde en {0}. Si la usás puede haber un conflicto de IP.\n\n¿Aplicar de todas formas?", ip),
-                    "IpDash", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning)
-                != System.Windows.MessageBoxResult.Yes)
+                    L.T("Aplicar igual"), danger: true))
             {
                 SetStatus(L.T("Cancelado: {0} está en uso en la red.", ip), Wpf.Ui.Controls.InfoBarSeverity.Warning);
                 return;
