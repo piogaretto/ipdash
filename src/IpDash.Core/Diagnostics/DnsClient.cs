@@ -235,8 +235,8 @@ public static class DnsClient
     {
         var bytes = ip.GetAddressBytes();
         if (ip.AddressFamily == AddressFamily.InterNetwork)
-            return string.Join('.', bytes.Reverse()) + ".in-addr.arpa";
-        var nibbles = Convert.ToHexString(bytes).ToLowerInvariant().Reverse();
+            return string.Join('.', Enumerable.Reverse(bytes)) + ".in-addr.arpa";
+        var nibbles = Enumerable.Reverse(Convert.ToHexString(bytes).ToLowerInvariant());
         return string.Join('.', nibbles) + ".ip6.arpa";
     }
 }
