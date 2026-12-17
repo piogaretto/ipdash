@@ -31,4 +31,4 @@ Primera versión pública (beta).
 - CodeQL, Dependabot, auditoría de dependencias, SBOM, checksums y atestación de procedencia en cada build.
 - Ver [SECURITY.md](SECURITY.md).
 
-[0.4.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.4.0-beta.1
+[0.4.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.4.0-beta.2
