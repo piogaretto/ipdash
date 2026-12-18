@@ -2,6 +2,15 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones según [SemVer](https://semver.org/lang/es/).
 
+## [0.11.0]
+
+### Interfaz
+- **Cambiar IP** pasa a ser lo principal de Adaptadores, justo debajo de los adaptadores: dos opciones grandes y claras ("Automática (DHCP)" o "IP fija") con una explicación de cuándo usar cada una, campos más grandes y la línea "Ahora:" con la IP actual.
+- DNS con un clic: Automático, Cloudflare, Google, Quad9 o Personalizado (los campos aparecen solo para Personalizado).
+- Botón "Aplicar cambios" más grande y Enter para aplicar. Deshacer queda en el mismo bloque.
+- Los detalles técnicos del adaptador (gateway, DNS, MAC, velocidad) quedan plegados al final.
+- Nombres accesibles para lectores de pantalla en las opciones y los campos de IP.
+
 ## [0.10.0]
 
 ### Interfaz
@@ -91,6 +100,7 @@ Primera versión pública (beta).
 - CodeQL, Dependabot, auditoría de dependencias, SBOM, checksums y atestación de procedencia en cada build.
 - Ver [SECURITY.md](SECURITY.md).
 
+[0.11.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.11.0-beta.1
 [0.10.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.10.0-beta.1
 [0.9.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.9.0-beta.1
 [0.8.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.8.0-beta.1

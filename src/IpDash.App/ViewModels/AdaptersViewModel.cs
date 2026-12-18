@@ -155,16 +155,6 @@ public partial class AdaptersViewModel : ObservableObject
         UndoCommand.NotifyCanExecuteChanged();
     }
 
-    [RelayCommand]
-    private void SetDnsPreset(string? preset)
-    {
-        var parts = (preset ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (parts.Length == 0) return;
-        DnsFromDhcp = false;
-        Dns1 = parts[0];
-        Dns2 = parts.ElementAtOrDefault(1) ?? "";
-    }
-
     /// <summary>Used by the tray menu: applies a profile (or DHCP when null) and returns the outcome.</summary>
     public async Task<(bool Ok, string Message)> ApplyFromTrayAsync(AdapterInfo adapter, IpProfile? profile)
     {
@@ -269,25 +259,61 @@ public partial class AdaptersViewModel : ObservableObject
             ValidationText = string.Join("\n", EditorProfile().Validate());
         if (e.PropertyName is nameof(Dns1) or nameof(Dns2) or nameof(DnsFromDhcp) or nameof(UseDhcp))
         {
-            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(DnsSummary)));
-            // A mistake in the folded DNS section must not stay hidden.
-            if (new[] { Dns1, Dns2 }.Any(v => v.Trim().Length > 0 && !IpUtil.TryParse(v.Trim(), out _))) ShowDnsOptions = true;
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(DnsChoice)));
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(ShowCustomDns)));
         }
     }
 
-    /// <summary>Whether the DNS section is unfolded.</summary>
-    [ObservableProperty] private bool _showDnsOptions;
+    /// <summary>Well-known public DNS services offered as one-click choices.</summary>
+    private static readonly (string Key, string Primary, string Secondary)[] DnsPresets =
+    [
+        ("cloudflare", "1.1.1.1", "1.0.0.1"),
+        ("google", "8.8.8.8", "8.8.4.4"),
+        ("quad9", "9.9.9.9", "149.112.112.112"),
+    ];
 
-    /// <summary>The folded DNS settings in one line.</summary>
-    public string DnsSummary
+    // Set when the user picks "Personalizado" so the choice doesn't jump back to a preset that happens to match.
+    private bool _customDns;
+
+    /// <summary>The DNS choice as one value: auto, cloudflare, google, quad9 or custom.</summary>
+    public string DnsChoice
     {
         get
         {
-            if (UseDhcp && DnsFromDhcp) return L.T("Automático (los entrega la red)");
-            var dns = string.Join(", ", new[] { Dns1, Dns2 }.Select(d => d.Trim()).Where(d => d.Length > 0));
-            return dns.Length > 0 ? dns : L.T("Sin DNS configurado");
+            if (UseDhcp && DnsFromDhcp) return "auto";
+            if (_customDns) return "custom";
+            var preset = DnsPresets.FirstOrDefault(p => p.Primary == Dns1.Trim() && p.Secondary == Dns2.Trim());
+            return preset.Key ?? "custom";
+        }
+        set
+        {
+            if (value == DnsChoice && value != "custom") return;
+            _customDns = value == "custom";
+            switch (value)
+            {
+                case "auto":
+                    // Only DHCP can hand out DNS servers; a fixed IP needs them written down.
+                    if (!UseDhcp) return;
+                    DnsFromDhcp = true;
+                    break;
+                case "custom":
+                    DnsFromDhcp = false;
+                    break;
+                default:
+                    var preset = DnsPresets.FirstOrDefault(p => p.Key == value);
+                    if (preset.Key is null) return;
+                    DnsFromDhcp = false;
+                    Dns1 = preset.Primary;
+                    Dns2 = preset.Secondary;
+                    break;
+            }
+            OnPropertyChanged(nameof(DnsChoice));
+            OnPropertyChanged(nameof(ShowCustomDns));
         }
     }
+
+    /// <summary>The two DNS fields show only for a custom choice (or when a fixed IP has none yet).</summary>
+    public bool ShowCustomDns => DnsChoice == "custom";
 
     public string SelectedSummary => SelectedAdapter is not { } a ? ""
         : string.Join("   ·   ", new[]
@@ -311,7 +337,10 @@ public partial class AdaptersViewModel : ObservableObject
         Dns1 = p.DnsServers.ElementAtOrDefault(0) ?? "";
         Dns2 = p.DnsServers.ElementAtOrDefault(1) ?? "";
         DnsFromDhcp = p.DnsFromDhcp;
+        _customDns = false;
         _loadingEditor = false;
+        OnPropertyChanged(nameof(DnsChoice));
+        OnPropertyChanged(nameof(ShowCustomDns));
     }
 
     private IpProfile EditorProfile() => new()
