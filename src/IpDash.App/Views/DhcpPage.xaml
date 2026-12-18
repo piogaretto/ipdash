@@ -63,7 +63,7 @@
                         <ui:Card Margin="0,0,0,8" Padding="14">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource CardTitle}" Text="{l:T '1. Interfaz'}" />
-                                <TextBlock Style="{StaticResource CardSubtitle}">
+                                <TextBlock>
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource CardSubtitle}">
                                             <Setter Property="Text" Value="{l:T 'La placa de red conectada a los equipos. Si todavía no tiene esta IP, IpDash se la pone al iniciar.'}" />
