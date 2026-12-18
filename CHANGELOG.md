@@ -2,6 +2,14 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones según [SemVer](https://semver.org/lang/es/).
 
+## [0.8.0]
+
+### Servidor DHCP
+- Al **detener** el servidor, el adaptador vuelve a como estaba antes de que IpDash le pusiera la IP del servidor (por ejemplo, automática por DHCP, o su IP fija anterior). También al salir de IpDash.
+- Si IpDash se cerró de golpe con el servidor andando, lo restaura la próxima vez que se abre.
+- Solo restaura si el adaptador sigue con la IP que puso IpDash: si la cambiaste a mano, la respeta.
+- Se puede desactivar en *Avanzado → Opciones avanzadas → Restaurar el adaptador al detener*.
+
 ## [0.7.0]
 
 ### Servidor DHCP: modo básico
@@ -71,6 +79,7 @@ Primera versión pública (beta).
 - CodeQL, Dependabot, auditoría de dependencias, SBOM, checksums y atestación de procedencia en cada build.
 - Ver [SECURITY.md](SECURITY.md).
 
+[0.8.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.8.0-beta.1
 [0.7.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.7.0-beta.1
 [0.6.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.6.0-beta.1
 [0.5.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.5.0-beta.1

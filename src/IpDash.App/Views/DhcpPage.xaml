@@ -224,6 +224,14 @@
                                                        Text="{l:T 'Hace ping antes de ofrecer una IP para no repetir una que ya está en uso.'}" />
                                         </StackPanel>
                                     </DockPanel>
+                                    <DockPanel Margin="0,10,0,0">
+                                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding RestoreAdapterOnStop}" />
+                                        <StackPanel>
+                                            <TextBlock Text="{l:T 'Restaurar el adaptador al detener'}" FontWeight="SemiBold" />
+                                            <TextBlock Style="{StaticResource CardSubtitle}" Margin="0"
+                                                       Text="{l:T 'Si IpDash le puso la IP del servidor, al detener vuelve a como estaba (por ejemplo, automática por DHCP).'}" />
+                                        </StackPanel>
+                                    </DockPanel>
                                 </StackPanel>
                             </ui:CardExpander>
 

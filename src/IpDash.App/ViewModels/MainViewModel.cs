@@ -50,6 +50,8 @@ public sealed class MainViewModel
         Dhcp.AdaptersModified += (_, _) => Adapters.Refresh();
         Leases = new LeasesViewModel(leases, Dhcp);
         Dhcp.Leases = Leases;
+        // IpDash was closed without stopping the server: put the adapter back as it was.
+        _ = Dhcp.RestoreAdapterAsync();
 
         if (folderWarning is not null) Log.Add(folderWarning);
         if (!IsAdmin) Log.Add(L.T("La app no tiene permisos de administrador: no podrá cambiar IPs ni servir DHCP."));

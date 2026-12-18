@@ -18,8 +18,24 @@ public sealed class AppSettings
     /// <summary>DHCP page shows every option (true) or only server IP and range, with the rest automatic (false).</summary>
     public bool DhcpAdvanced { get; set; }
 
+    /// <summary>When the server stops, put back the adapter settings IpDash replaced to start it.</summary>
+    public bool RestoreAdapterOnStop { get; set; } = true;
+
+    /// <summary>Adapter settings to put back when the server stops (kept on disk in case IpDash is closed abruptly).</summary>
+    public AdapterRestore? PendingRestore { get; set; }
+
     /// <summary>Adapter that the tray menu acts on.</summary>
     public string TrayAdapterId { get; set; } = "";
+}
+
+/// <summary>How an adapter was configured before IpDash gave it the DHCP server's address.</summary>
+public sealed class AdapterRestore
+{
+    public string AdapterId { get; set; } = "";
+    public string AdapterName { get; set; } = "";
+    /// <summary>The address IpDash set; the old settings only come back if the adapter still has it.</summary>
+    public string ServerAddress { get; set; } = "";
+    public IpProfile Previous { get; set; } = new();
 }
 
 /// <summary>Loads and saves settings and leases under %ProgramData%\IpDash.</summary>

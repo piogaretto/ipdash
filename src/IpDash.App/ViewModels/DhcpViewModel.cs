@@ -194,10 +194,16 @@ public partial class DhcpViewModel : ObservableObject
         var profile = new IpProfile { Address = ServerAddress.Trim(), SubnetMask = SubnetMask.Trim(), DnsFromDhcp = false };
         var errors = profile.Validate();
         if (errors.Count > 0) { SetStatus(string.Join("\n", errors), true); return false; }
+        var previous = adapter.ToProfile();
         try
         {
             await AdapterService.ApplyAsync(adapter.InterfaceIndex, profile);
             _log.Add(L.T("Adaptador \"{0}\" → IP fija {1} / {2}", adapter.Name, profile.Address, profile.SubnetMask));
+            // Remember the original settings (not an intermediate IpDash one) to put them back on stop.
+            if (_settings.PendingRestore?.AdapterId != adapter.Id)
+                _settings.PendingRestore = new AdapterRestore { AdapterId = adapter.Id, AdapterName = adapter.Name, Previous = previous };
+            _settings.PendingRestore.ServerAddress = profile.Address;
+            try { _saveSettings(); } catch (Exception ex) { Debug.WriteLine(ex); }
             await Task.Delay(1000);
             AdaptersModified?.Invoke(this, EventArgs.Empty);
             SetStatus(L.T("\"{0}\" ahora tiene la IP fija {1}. Ya podés iniciar el servidor.", adapter.Name, profile.Address), Wpf.Ui.Controls.InfoBarSeverity.Success);
@@ -304,6 +310,55 @@ public partial class DhcpViewModel : ObservableObject
         _server = null;
         IsRunning = false;
         SetStatus("");
+        if (RestoreAdapterOnStop) await RestoreAdapterAsync();
+    }
+
+    /// <summary>Whether stopping the server puts back the adapter settings it replaced.</summary>
+    public bool RestoreAdapterOnStop
+    {
+        get => _settings.RestoreAdapterOnStop;
+        set
+        {
+            if (_settings.RestoreAdapterOnStop == value) return;
+            _settings.RestoreAdapterOnStop = value;
+            if (!value) _settings.PendingRestore = null;
+            try { _saveSettings(); } catch (Exception ex) { Debug.WriteLine(ex); }
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>
+    /// Puts back the adapter settings IpDash replaced when it started the server (for example "automatic (DHCP)").
+    /// Also runs at start-up in case IpDash was closed without stopping the server.
+    /// </summary>
+    public async Task RestoreAdapterAsync()
+    {
+        if (_settings.PendingRestore is not { } pending || IsRunning || !OperatingSystem.IsWindows()) return;
+        _settings.PendingRestore = null;
+        try { _saveSettings(); } catch (Exception ex) { Debug.WriteLine(ex); }
+
+        var adapter = AdapterService.GetAdapters().FirstOrDefault(a => a.Id == pending.AdapterId);
+        // Only if nobody changed the adapter since: it must still have the address IpDash gave it.
+        if (adapter is null || !adapter.Addresses.Any(a => a.Address == pending.ServerAddress)) return;
+        var previous = pending.Previous;
+        if (!previous.UseDhcp && previous.Validate().Count > 0)
+        {
+            _log.Add(L.T("No se restauró \"{0}\": su configuración anterior no estaba completa.", adapter.Name));
+            return;
+        }
+        try
+        {
+            await AdapterService.ApplyAsync(adapter.InterfaceIndex, previous);
+            var what = previous.UseDhcp ? L.T("automática (DHCP)") : L.T("IP fija {0}", previous.Address);
+            _log.Add(L.T("Adaptador \"{0}\" → vuelve a su configuración anterior: {1}", adapter.Name, what));
+            SetStatus(L.T("\"{0}\" volvió a su configuración anterior: {1}.", adapter.Name, what), Wpf.Ui.Controls.InfoBarSeverity.Success);
+            await Task.Delay(1000);
+            AdaptersModified?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception ex)
+        {
+            SetStatus(L.T("No se pudo restaurar \"{0}\": {1}", adapter.Name, ex.Message), true);
+        }
     }
 
     private static readonly HashSet<string> ConfigFields =

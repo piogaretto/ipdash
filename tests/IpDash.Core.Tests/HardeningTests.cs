@@ -23,3 +23,35 @@ public class HardeningTests
         Assert.Equal("Acmeexe.txt", TextSafety.Printable("Acme\u202Eexe.txt\u200B"));
     }
 }
+
+public class SettingsTests
+{
+    [Fact]
+    public void Pending_adapter_restore_survives_a_restart()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "ipdash-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new IpDash.Core.Settings.SettingsStore(dir);
+            store.Prepare();
+            var settings = new IpDash.Core.Settings.AppSettings
+            {
+                PendingRestore = new IpDash.Core.Settings.AdapterRestore
+                {
+                    AdapterId = "{abc}", AdapterName = "Ethernet", ServerAddress = "192.168.50.1",
+                    Previous = new IpProfile { UseDhcp = true, DnsFromDhcp = true },
+                },
+            };
+            store.Save(settings);
+            var loaded = store.Load();
+            Assert.True(loaded.RestoreAdapterOnStop);
+            Assert.NotNull(loaded.PendingRestore);
+            Assert.Equal("192.168.50.1", loaded.PendingRestore!.ServerAddress);
+            Assert.True(loaded.PendingRestore.Previous.UseDhcp);
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+}
