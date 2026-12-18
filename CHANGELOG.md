@@ -2,6 +2,14 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones según [SemVer](https://semver.org/lang/es/).
 
+## [0.7.0]
+
+### Servidor DHCP: modo básico
+- Nuevo selector **Básico / Avanzado** (se recuerda). Básico es el predeterminado.
+- En **Básico** solo elegís la placa de red, la IP del servidor y el rango. Máscara, gateway, DNS (8.8.8.8 y 1.1.1.1), duración (24 h) y detección de conflictos se completan solos, y el rango se sugiere a partir de la IP del servidor. Un resumen muestra lo que se va a usar.
+- Si la placa no tiene IP, se propone 192.168.50.1.
+- **Iniciar** ahora se encarga de todo: si la placa todavía no tiene la IP del servidor, ofrece ponérsela (con confirmación), espera a que Windows la active y arranca el servidor. Funciona en los dos modos.
+
 ## [0.6.0]
 
 ### Interfaz
@@ -63,6 +71,7 @@ Primera versión pública (beta).
 - CodeQL, Dependabot, auditoría de dependencias, SBOM, checksums y atestación de procedencia en cada build.
 - Ver [SECURITY.md](SECURITY.md).
 
+[0.7.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.7.0-beta.1
 [0.6.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.6.0-beta.1
 [0.5.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.5.0-beta.1
 [0.4.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.4.0-beta.2

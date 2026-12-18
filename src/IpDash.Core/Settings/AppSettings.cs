@@ -15,6 +15,9 @@ public sealed class AppSettings
     /// <summary>Closing the window keeps IpDash running in the notification area.</summary>
     public bool KeepInTray { get; set; } = true;
 
+    /// <summary>DHCP page shows every option (true) or only server IP and range, with the rest automatic (false).</summary>
+    public bool DhcpAdvanced { get; set; }
+
     /// <summary>Adapter that the tray menu acts on.</summary>
     public string TrayAdapterId { get; set; } = "";
 }

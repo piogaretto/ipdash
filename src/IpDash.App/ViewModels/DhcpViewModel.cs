@@ -49,6 +49,45 @@ public partial class DhcpViewModel : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasStatus))] private Wpf.Ui.Controls.InfoBarSeverity _statusSeverity;
     [ObservableProperty] private string _validationText = "";
 
+    /// <summary>Basic mode: only adapter, server IP and range; mask, gateway, DNS and the rest are filled in automatically.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsBasic))] private bool _isAdvanced;
+    public bool IsBasic { get => !IsAdvanced; set => IsAdvanced = !value; }
+
+    partial void OnIsAdvancedChanged(bool value)
+    {
+        _settings.DhcpAdvanced = value;
+        try { _saveSettings(); } catch (Exception ex) { Debug.WriteLine(ex); }
+        if (!value) ApplyBasicDefaults();
+    }
+
+    /// <summary>Recommended values derived from the server IP. Leaves reservations alone.</summary>
+    private void ApplyBasicDefaults()
+    {
+        if (!IpUtil.TryParse(ServerAddress, out var server)) return;
+        // Keep the adapter's own mask when it already has this IP; otherwise a normal /24.
+        var mask = SelectedAdapter?.Addresses.FirstOrDefault(x => x.Address == server.ToString())?.SubnetMask;
+        if (!IpUtil.TryParse(mask, out var m) || !IpUtil.IsValidMask(m)) m = IpUtil.Parse("255.255.255.0");
+        SubnetMask = m.ToString();
+        Router = server.ToString();
+        Dns1 = "8.8.8.8";
+        Dns2 = "1.1.1.1";
+        LeaseHours = "24";
+        PingBeforeOffer = true;
+        // Re-suggest the range unless the current one already fits the server's subnet (and leaves the server out).
+        var fits = IpUtil.TryParse(PoolStart, out var a) && IpUtil.TryParse(PoolEnd, out var b)
+            && IpUtil.SameSubnet(a, server, m) && IpUtil.SameSubnet(b, server, m)
+            && IpUtil.ToUInt32(a) <= IpUtil.ToUInt32(b)
+            && (IpUtil.ToUInt32(server) < IpUtil.ToUInt32(a) || IpUtil.ToUInt32(server) > IpUtil.ToUInt32(b));
+        if (!fits) SuggestPool();
+    }
+
+    partial void OnServerAddressChanged(string value)
+    {
+        if (!_loading && IsBasic) ApplyBasicDefaults();
+    }
+
+    private bool _loading;
+
     /// <summary>0 = configuration, 1 = leases. Jumps to the leases once the server starts.</summary>
     [ObservableProperty] private int _selectedTab;
 
@@ -73,7 +112,10 @@ public partial class DhcpViewModel : ObservableObject
         _saveSettings = saveSettings;
         _leases = leases;
         _log = log;
+        _loading = true;
         LoadFromConfig(settings.Dhcp);
+        _isAdvanced = settings.DhcpAdvanced;
+        _loading = false;
         Reservations.CollectionChanged += (_, _) => OnPropertyChanged(nameof(ReservationsSummary));
     }
 
@@ -95,11 +137,19 @@ public partial class DhcpViewModel : ObservableObject
         if (_suppressAdapterFill || value is null) return;
         if (string.IsNullOrEmpty(value.PrimaryAddress) || value.PrimaryAddress.StartsWith("169.254.", StringComparison.Ordinal))
         {
+            if (IsBasic)
+            {
+                // Nothing usable yet: propose a private network; "Iniciar" gives the adapter this IP.
+                if (!IpUtil.TryParse(ServerAddress, out _)) ServerAddress = "192.168.50.1";
+                else ApplyBasicDefaults();
+                SetStatus(L.T("\"{0}\" no tiene IP todavía. Al iniciar, IpDash le pone la IP {1}.", value.Name, ServerAddress), Wpf.Ui.Controls.InfoBarSeverity.Informational);
+                return;
+            }
             SetStatus(L.T("\"{0}\" no tiene una IP utilizable. Asignale una IP fija en Adaptadores (por ejemplo 192.168.50.1 / 255.255.255.0).", value.Name), Wpf.Ui.Controls.InfoBarSeverity.Warning);
             return;
         }
-        ServerAddress = value.PrimaryAddress;
         SubnetMask = value.PrimaryMask;
+        ServerAddress = value.PrimaryAddress;
         if (value.DhcpEnabled)
             SetStatus(L.T("\"{0}\" obtiene su IP por DHCP. Para servir DHCP conviene que tenga IP fija.", value.Name), Wpf.Ui.Controls.InfoBarSeverity.Warning);
         else
@@ -136,12 +186,14 @@ public partial class DhcpViewModel : ObservableObject
 
     /// <summary>Gives the selected adapter the server address as a static IP (the usual first step).</summary>
     [RelayCommand]
-    private async Task ConfigureAdapterAsync()
+    private Task ConfigureAdapterAsync() => ConfigureAdapterCoreAsync();
+
+    private async Task<bool> ConfigureAdapterCoreAsync()
     {
-        if (SelectedAdapter is not { } adapter || !OperatingSystem.IsWindows()) return;
+        if (SelectedAdapter is not { } adapter || !OperatingSystem.IsWindows()) return false;
         var profile = new IpProfile { Address = ServerAddress.Trim(), SubnetMask = SubnetMask.Trim(), DnsFromDhcp = false };
         var errors = profile.Validate();
-        if (errors.Count > 0) { SetStatus(string.Join("\n", errors), true); return; }
+        if (errors.Count > 0) { SetStatus(string.Join("\n", errors), true); return false; }
         try
         {
             await AdapterService.ApplyAsync(adapter.InterfaceIndex, profile);
@@ -149,11 +201,27 @@ public partial class DhcpViewModel : ObservableObject
             await Task.Delay(1000);
             AdaptersModified?.Invoke(this, EventArgs.Empty);
             SetStatus(L.T("\"{0}\" ahora tiene la IP fija {1}. Ya podés iniciar el servidor.", adapter.Name, profile.Address), Wpf.Ui.Controls.InfoBarSeverity.Success);
+            return true;
         }
         catch (Exception ex)
         {
             SetStatus(L.T("No se pudo configurar el adaptador: {0}", ex.Message), true);
+            return false;
         }
+    }
+
+    /// <summary>Waits until Windows has the address ready on the adapter (it takes a moment after netsh).</summary>
+    private static async Task<bool> WaitForAddressAsync(string adapterId, string address)
+    {
+        for (var i = 0; i < 20; i++)
+        {
+            var nic = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Id == adapterId);
+            if (nic?.GetIPProperties().UnicastAddresses.Any(u => u.Address.ToString() == address
+                    && (!OperatingSystem.IsWindows() || u.DuplicateAddressDetectionState == System.Net.NetworkInformation.DuplicateAddressDetectionState.Preferred)) == true)
+                return true;
+            await Task.Delay(500);
+        }
+        return false;
     }
 
     [RelayCommand]
@@ -175,12 +243,27 @@ public partial class DhcpViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsStopped))]
     private async Task StartAsync()
     {
+        if (IsBasic) ApplyBasicDefaults();
         var config = BuildConfig();
         var errors = config.Validate();
         if (SelectedAdapter is null) errors.Insert(0, L.T("Elegí el adaptador de red donde servir DHCP."));
-        else if (!SelectedAdapter.Addresses.Any(a => a.Address == config.ServerAddress))
-            errors.Insert(0, L.T("La IP del servidor ({0}) no está configurada en \"{1}\".", config.ServerAddress, SelectedAdapter.Name));
         if (errors.Count > 0) { SetStatus(string.Join("\n", errors), true); return; }
+
+        // The adapter needs the server IP. Offer to set it instead of sending the user to another page.
+        var adapter = SelectedAdapter!;
+        if (!adapter.Addresses.Any(a => a.Address == config.ServerAddress))
+        {
+            var change = await Views.Dialogs.ConfirmAsync(L.T("Poner IP fija"),
+                L.T("Para servir DHCP, \"{0}\" necesita la IP fija {1} / {2}. ¿La configuro ahora?\n\nDespués podés volver a DHCP desde Adaptadores.", adapter.Name, config.ServerAddress, config.SubnetMask),
+                L.T("Poner IP e iniciar"));
+            if (!change) return;
+            if (!await ConfigureAdapterCoreAsync()) return;
+            if (!await WaitForAddressAsync(adapter.Id, config.ServerAddress))
+            {
+                SetStatus(L.T("Windows todavía no activó la IP {0} en \"{1}\". Probá iniciar de nuevo en unos segundos.", config.ServerAddress, adapter.Name), true);
+                return;
+            }
+        }
 
         SaveConfig(config);
         try
@@ -204,7 +287,7 @@ public partial class DhcpViewModel : ObservableObject
             _server = server;
             IsRunning = true;
             SelectedTab = 1;
-            SetStatus(L.T("Sirviendo DHCP en \"{0}\" ({1} – {2}).", SelectedAdapter!.Name, config.PoolStart, config.PoolEnd), Wpf.Ui.Controls.InfoBarSeverity.Success);
+            SetStatus(L.T("Sirviendo DHCP en \"{0}\" ({1} – {2}).", adapter.Name, config.PoolStart, config.PoolEnd), Wpf.Ui.Controls.InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
