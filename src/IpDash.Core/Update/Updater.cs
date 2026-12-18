@@ -38,7 +38,7 @@ public static partial class Updater
 
     public static async Task<ReleaseInfo?> GetLatestAsync(HttpClient http, CancellationToken ct = default)
     {
-        var json = await GetTextAsync(http, new Uri(Api + "/releases?per_page=30"), MaxJsonBytes, ct);
+        var json = await GetTextAsync(http, new Uri(Api + "/releases?per_page=30"), MaxJsonBytes, ct) ?? "[]";
         return PickLatest(json);
     }
 
@@ -79,7 +79,7 @@ public static partial class Updater
     public static async Task<string> DownloadVerifiedAsync(HttpClient http, ReleaseInfo release, string destination,
         IProgress<double>? progress = null, CancellationToken ct = default)
     {
-        var sums = await GetTextAsync(http, release.SumsUrl, MaxSumsBytes, ct);
+        var sums = await GetTextAsync(http, release.SumsUrl, MaxSumsBytes, ct) ?? "";
         var expected = ExpectedHash(sums, ExeName)
             ?? throw new InvalidDataException(L.T("La release no publica el SHA-256 de {0}.", ExeName));
 
