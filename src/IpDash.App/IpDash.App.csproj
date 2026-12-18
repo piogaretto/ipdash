@@ -10,7 +10,7 @@
     <AssemblyName>IpDash</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\IpDash.ico</ApplicationIcon>
-    <Version>0.8.0</Version>
+    <Version>0.9.0</Version>
     <!-- Optional pre-release label. Pushing to main a Version+label that has no tag yet publishes that release. -->
     <ReleaseLabel>beta.1</ReleaseLabel>
     <!-- No "+commit" suffix in the version shown to users. -->

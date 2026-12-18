@@ -17,6 +17,7 @@ public sealed class MainViewModel
     public LeasesViewModel Leases { get; }
     public ScannerViewModel Scanner { get; }
     public DiagnosticsViewModel Diagnostics { get; } = new();
+    public UpdateViewModel Update { get; }
 
     public bool IsAdmin { get; } = OperatingSystem.IsWindows()
         && new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
@@ -50,6 +51,7 @@ public sealed class MainViewModel
         Dhcp.AdaptersModified += (_, _) => Adapters.Refresh();
         Leases = new LeasesViewModel(leases, Dhcp);
         Dhcp.Leases = Leases;
+        Update = new UpdateViewModel(Version, Log);
         // IpDash was closed without stopping the server: put the adapter back as it was.
         _ = Dhcp.RestoreAdapterAsync();
 

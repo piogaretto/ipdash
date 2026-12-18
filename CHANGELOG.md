@@ -2,6 +2,12 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones según [SemVer](https://semver.org/lang/es/).
 
+## [0.9.0]
+
+### Actualizaciones
+- Botón **Buscar actualizaciones** (al lado de la versión, abajo en el menú). Si hay una release más nueva, la descarga de GitHub, la verifica (SHA-256 publicado y atestación de procedencia del repositorio), reemplaza el `.exe` y reinicia IpDash solo.
+- Solo se conecta cuando tocás el botón. La versión de Microsoft Store se actualiza desde la Store.
+
 ## [0.8.0]
 
 ### Servidor DHCP
@@ -79,6 +85,7 @@ Primera versión pública (beta).
 - CodeQL, Dependabot, auditoría de dependencias, SBOM, checksums y atestación de procedencia en cada build.
 - Ver [SECURITY.md](SECURITY.md).
 
+[0.9.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.9.0-beta.1
 [0.8.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.8.0-beta.1
 [0.7.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.7.0-beta.1
 [0.6.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.6.0-beta.1

@@ -46,6 +46,14 @@ public partial class MainWindow : FluentWindow
             if (e.PreviousSize.Width == 0 || (e.PreviousSize.Width >= 940) != wide) Navigation.IsPaneOpen = wide;
         };
 
+        // After an update the new exe is in place: close normally (stops the server, saves) and start it.
+        _vm.Update.RestartRequested += exe =>
+        {
+            _exitRequested = true;
+            _restartPath = exe;
+            Close();
+        };
+
         _vm.Adapters.AdaptersChanged += (_, _) => BuildTrayMenu();
         _vm.Adapters.Profiles.CollectionChanged += (_, _) => BuildTrayMenu();
         _vm.Dhcp.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(DhcpViewModel.IsRunning)) BuildTrayMenu(); };

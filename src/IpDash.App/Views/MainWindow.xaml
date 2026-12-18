@@ -81,8 +81,28 @@
                     <ComboBox x:Name="LanguageBox" Margin="0,10,0,0" FontSize="12"
                               ItemsSource="{Binding Languages}" DisplayMemberPath="Value" SelectedValuePath="Key"
                               ToolTip="{l:T 'Idioma'}" SelectionChanged="OnLanguageChanged" />
-                    <TextBlock FontSize="11" Margin="0,6,0,0" Text="{Binding Version, StringFormat='v{0}'}"
-                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    <DockPanel Margin="0,6,0,0">
+                        <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Padding="6,2" FontSize="11"
+                                   Command="{Binding Update.CheckCommand}" ToolTip="{l:T 'Buscar actualizaciones'}">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" FontSize="14" /></ui:Button.Icon>
+                        </ui:Button>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock FontSize="11" Text="{Binding Version, StringFormat='v{0}'}"
+                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                            <TextBlock FontSize="11" Text="{Binding Update.StatusText}" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <Trigger Property="Text" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </ui:NavigationView.PaneFooter>
         </ui:NavigationView>

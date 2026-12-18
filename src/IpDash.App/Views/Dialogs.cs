@@ -18,6 +18,16 @@ public static class Dialogs
         return await box.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary;
     }
 
+    /// <summary>A message with a single "Aceptar" button.</summary>
+    public static async Task InfoAsync(string title, string message)
+    {
+        var box = Create(title, message);
+        box.IsPrimaryButtonEnabled = false;
+        box.PrimaryButtonText = "";
+        box.CloseButtonText = L.T("Aceptar");
+        await box.ShowDialogAsync();
+    }
+
     private static Wpf.Ui.Controls.MessageBox Create(string title, string message)
     {
         var box = new Wpf.Ui.Controls.MessageBox
