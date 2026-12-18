@@ -11,6 +11,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\IpDash.ico</ApplicationIcon>
     <Version>0.7.0</Version>
+    <!-- Optional pre-release label. Pushing to main a Version+label that has no tag yet publishes that release. -->
+    <ReleaseLabel>beta.1</ReleaseLabel>
     <!-- No "+commit" suffix in the version shown to users. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>IpDash</Product>

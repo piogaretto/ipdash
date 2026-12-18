@@ -70,6 +70,6 @@ La configuración y los leases se guardan en `%ProgramData%\IpDash\`.
 
 ## Publicar una versión
 
-1. Actualizá `<Version>` en `src/IpDash.App/IpDash.App.csproj` y agregá la sección en [CHANGELOG.md](CHANGELOG.md).
-2. Creá y subí el tag: `git tag v0.5.0 && git push origin v0.5.0` (con sufijo, por ejemplo `v0.5.0-beta.1`, sale como pre-release).
+1. Actualizá `<Version>` (y si querés `<ReleaseLabel>`, por ejemplo `beta.1`) en `src/IpDash.App/IpDash.App.csproj` y agregá la sección en [CHANGELOG.md](CHANGELOG.md).
+2. Subí el cambio a `main`. Si esa versión todavía no tiene tag, el CI crea el tag `vX.Y.Z[-label]` y la release (con label sale como pre-release). También se puede publicar subiendo el tag a mano.
 3. GitHub Actions compila, prueba y publica la release con el `.exe`, el `.msix`, el SBOM, los checksums y la atestación.

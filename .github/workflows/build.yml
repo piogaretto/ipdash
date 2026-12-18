@@ -18,6 +18,9 @@ jobs:
       contents: read
       id-token: write      # build provenance attestation
       attestations: write
+    outputs:
+      release: ${{ steps.ver.outputs.release }}
+      tag: ${{ steps.ver.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -27,23 +30,38 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      # Version: from the tag (v1.2.3 or v1.2.3-beta.1) on releases, from the project file otherwise.
+      # Version. A pushed tag (v1.2.3 / v1.2.3-beta.1) releases that version. A push to main whose project
+      # version (<Version> + optional <ReleaseLabel>) has no tag yet is also a release: the release job then creates
+      # the tag. Anything else is a CI build (1.2.3-ci.N).
       - name: Version
         id: ver
         shell: pwsh
         run: |
-          $base = ([xml](Get-Content src/IpDash.App/IpDash.App.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $props = ([xml](Get-Content src/IpDash.App/IpDash.App.csproj)).Project.PropertyGroup
+          $base = $props.Version | Where-Object { $_ } | Select-Object -First 1
+          $label = $props.ReleaseLabel | Where-Object { $_ } | Select-Object -First 1
+          $release = $false
           if ($env:GITHUB_REF -like 'refs/tags/v*') {
             $version = $env:GITHUB_REF_NAME.Substring(1)
             if ($version -notmatch '^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$') { throw "Tag inválido: $env:GITHUB_REF_NAME (usar v1.2.3 o v1.2.3-beta.1)" }
             if ("$($Matches[1]).$($Matches[2]).$($Matches[3])" -ne $base) { throw "El tag ($version) no coincide con <Version> del proyecto ($base)." }
+            $release = $true
           } else {
-            $version = "$base-ci.$env:GITHUB_RUN_NUMBER"
+            $version = if ($label) { "$base-$label" } else { $base }
+            if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Versión inválida en el proyecto: $version" }
+            $exists = git ls-remote --tags origin "refs/tags/v$version"
+            if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -eq 'refs/heads/main' -and -not $exists) {
+              $release = $true
+            } else {
+              $version = "$base-ci.$env:GITHUB_RUN_NUMBER"
+            }
           }
           $numeric = $version.Split('-')[0]
           "version=$version" >> $env:GITHUB_OUTPUT
           "msix=$numeric.0" >> $env:GITHUB_OUTPUT
-          Write-Host "Versión: $version (MSIX $numeric.0)"
+          "tag=v$version" >> $env:GITHUB_OUTPUT
+          "release=$($release.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "Versión: $version (MSIX $numeric.0), release: $release"
 
       - name: Test
         run: dotnet test tests/IpDash.Core.Tests -c Release
@@ -120,7 +138,7 @@ jobs:
           path: artifacts/*.msix
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: needs.build.outputs.release == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -137,7 +155,7 @@ jobs:
 
       - name: Release notes
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.build.outputs.tag }}
           REPO: ${{ github.repository }}
         run: |
           ls -l dist
@@ -177,9 +195,11 @@ jobs:
 
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          name: IpDash ${{ github.ref_name }}
+          tag_name: ${{ needs.build.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: IpDash ${{ needs.build.outputs.tag }}
           body_path: notes.md
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(needs.build.outputs.tag, '-') }}
           files: |
             dist/IpDash.exe
             dist/*.msix
