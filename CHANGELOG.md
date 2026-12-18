@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones según [SemVer](https://semver.org/lang/es/).
 
+## [0.11.1]
+
+### Interfaz
+- Adaptadores más compacto para que entre más en pantalla: tarjetas de adaptador, opciones Automática/IP fija, campos, DNS y botones más chicos y con menos espacio entre bloques. Los DNS quedan en una sola fila y la ayuda de la IP pasa a un tooltip.
+
 ## [0.11.0]
 
 ### Interfaz
@@ -100,6 +105,7 @@ Primera versión pública (beta).
 - CodeQL, Dependabot, auditoría de dependencias, SBOM, checksums y atestación de procedencia en cada build.
 - Ver [SECURITY.md](SECURITY.md).
 
+[0.11.1]: https://github.com/piogaretto/ipdash/releases/tag/v0.11.1-beta.1
 [0.11.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.11.0-beta.1
 [0.10.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.10.0-beta.1
 [0.9.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.9.0-beta.1

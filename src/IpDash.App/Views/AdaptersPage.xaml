@@ -34,7 +34,7 @@
         <!-- One fact about the adapter (gateway, DNS, MAC, speed) -->
         <Style x:Key="Tile" TargetType="Border">
             <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Padding" Value="10,6" />
             <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
@@ -58,7 +58,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Bd" Width="210" CornerRadius="8" Padding="12,9" BorderThickness="1"
+                        <Border x:Name="Bd" Width="190" CornerRadius="8" Padding="10,6" BorderThickness="1"
                                 Background="{DynamicResource ControlFillColorDefaultBrush}"
                                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                             <ContentPresenter />
@@ -70,7 +70,7 @@
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                 <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
-                                <Setter TargetName="Bd" Property="Padding" Value="11,8" />
+                                <Setter TargetName="Bd" Property="Padding" Value="9,5" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -87,12 +87,12 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" CornerRadius="8" Padding="14,12" BorderThickness="1"
+                        <Border x:Name="Bd" CornerRadius="8" Padding="10,7" BorderThickness="1"
                                 Background="{DynamicResource ControlFillColorDefaultBrush}"
                                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                             <DockPanel>
-                                <ui:SymbolIcon x:Name="Check" DockPanel.Dock="Right" Symbol="CheckmarkCircle24" Filled="True" FontSize="20"
-                                               VerticalAlignment="Top" Margin="8,0,0,0" Visibility="Hidden"
+                                <ui:SymbolIcon x:Name="Check" DockPanel.Dock="Right" Symbol="CheckmarkCircle24" Filled="True" FontSize="16"
+                                               VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Hidden"
                                                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                 <ContentPresenter />
                             </DockPanel>
@@ -107,7 +107,7 @@
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                 <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
-                                <Setter TargetName="Bd" Property="Padding" Value="13,11" />
+                                <Setter TargetName="Bd" Property="Padding" Value="9,6" />
                                 <Setter TargetName="Check" Property="Visibility" Value="Visible" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -119,11 +119,12 @@
         <!-- Round one-click option (DNS choices) -->
         <Style x:Key="Chip" TargetType="RadioButton">
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Margin" Value="0,0,6,4" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" CornerRadius="16" Padding="14,6" BorderThickness="1"
+                        <Border x:Name="Bd" CornerRadius="14" Padding="11,4" BorderThickness="1"
                                 Background="{DynamicResource ControlFillColorDefaultBrush}"
                                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                             <ContentPresenter HorizontalAlignment="Center" />
@@ -150,25 +151,22 @@
         </Style>
 
         <Style x:Key="BigField" TargetType="ui:TextBox" BasedOn="{StaticResource {x:Type ui:TextBox}}">
-            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontSize" Value="14" />
             <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Segoe UI" />
         </Style>
     </Page.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="20,14,20,16">
+        <StackPanel Margin="16,10,16,12">
 
             <!-- Header -->
-            <DockPanel Margin="0,0,0,10">
+            <DockPanel Margin="0,0,0,8">
                 <ui:Button DockPanel.Dock="Right" Command="{Binding RefreshCommand}" VerticalAlignment="Center"
                            ToolTip="{l:T 'Actualizar'}">
                     <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowSync24" /></ui:Button.Icon>
                 </ui:Button>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource PageTitle}" Text="{l:T 'Adaptadores de red'}" />
-                    <TextBlock Style="{StaticResource CardSubtitle}" Margin="0,2,0,0"
-                               Text="{l:T 'Elegí un adaptador y cambiá su IP, máscara, gateway y DNS en un paso.'}" />
-                </StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="{l:T 'Adaptadores de red'}" VerticalAlignment="Center"
+                           ToolTip="{l:T 'Elegí un adaptador y cambiá su IP, máscara, gateway y DNS en un paso.'}" />
             </DockPanel>
 
             <!-- Adapter chooser -->
@@ -181,7 +179,7 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <DockPanel>
-                            <ui:SymbolIcon DockPanel.Dock="Left" Style="{StaticResource AdapterIcon}" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            <ui:SymbolIcon DockPanel.Dock="Left" Style="{StaticResource AdapterIcon}" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center" />
                             <Ellipse DockPanel.Dock="Right" Width="8" Height="8" VerticalAlignment="Top" Margin="6,4,0,0">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
@@ -209,9 +207,9 @@
                         IsOpen="{Binding HasStatus, Mode=TwoWay}" IsClosable="True" Margin="0,4,0,8" />
 
             <!-- Change the IP: the main job of this page -->
-            <ui:Card Margin="0,0,0,12" Padding="18,16" Visibility="{Binding SelectedAdapter, Converter={StaticResource NullToCollapsed}}">
+            <ui:Card Margin="0,0,0,8" Padding="14,10" Visibility="{Binding SelectedAdapter, Converter={StaticResource NullToCollapsed}}">
                 <StackPanel>
-                    <DockPanel Margin="0,0,0,14">
+                    <DockPanel Margin="0,0,0,8">
                         <ui:Button DockPanel.Dock="Right" Content="{l:T 'Deshacer'}" Command="{Binding UndoCommand}" VerticalAlignment="Top"
                                    Appearance="Transparent"
                                    ToolTip="{l:T 'Volver a la configuración que tenía antes del último cambio'}"
@@ -219,8 +217,8 @@
                             <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowUndo24" /></ui:Button.Icon>
                         </ui:Button>
                         <StackPanel>
-                            <TextBlock Style="{StaticResource CardTitle}" FontSize="18" Text="{l:T 'Cambiar IP'}" />
-                            <TextBlock FontSize="13" Margin="0,3,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:T 'Cambiar IP'}" />
+                            <TextBlock FontSize="12" Margin="0,1,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        DataContext="{Binding SelectedAdapter}" TextTrimming="CharacterEllipsis">
                                 <Run Text="{l:T 'Ahora:'}" /> <Run Text="{Binding AddressText, Mode=OneWay}" FontWeight="SemiBold"
                                 /><Run Text="{Binding PrefixText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding ModeText, Mode=OneWay}"
@@ -239,29 +237,29 @@
                         <RadioButton Style="{StaticResource ChoiceCard}" GroupName="ipmode" IsChecked="{Binding UseDhcp}"
                                      AutomationProperties.Name="{l:T 'Automática (DHCP)'}">
                             <DockPanel>
-                                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ArrowSync24" FontSize="24" Margin="0,0,12,0" VerticalAlignment="Top" />
+                                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ArrowSync24" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" />
                                 <StackPanel>
-                                    <TextBlock Text="{l:T 'Automática (DHCP)'}" FontSize="15" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'La red te da la IP. Lo normal en casa o en la oficina.'}" FontSize="12" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
+                                    <TextBlock Text="{l:T 'Automática (DHCP)'}" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="{l:T 'La red te da la IP. Lo normal en casa o en la oficina.'}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </DockPanel>
                         </RadioButton>
                         <RadioButton Grid.Column="2" Style="{StaticResource ChoiceCard}" GroupName="ipmode" IsChecked="{Binding UseStatic}"
                                      AutomationProperties.Name="{l:T 'IP fija'}">
                             <DockPanel>
-                                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Pin24" FontSize="24" Margin="0,0,12,0" VerticalAlignment="Top" />
+                                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Pin24" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" />
                                 <StackPanel>
-                                    <TextBlock Text="{l:T 'IP fija'}" FontSize="15" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Vos elegís la IP. Para conectarte a un router, cámara o PLC.'}" FontSize="12" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
+                                    <TextBlock Text="{l:T 'IP fija'}" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="{l:T 'Vos elegís la IP. Para conectarte a un router, cámara o PLC.'}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </DockPanel>
                         </RadioButton>
                     </Grid>
 
                     <!-- 2. The fixed IP -->
-                    <Grid Margin="0,14,0,0" Visibility="{Binding UseStatic, Converter={StaticResource BoolToVis}}">
+                    <Grid Margin="0,8,0,0" Visibility="{Binding UseStatic, Converter={StaticResource BoolToVis}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="10" />
@@ -272,11 +270,13 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Dirección IP'}" />
                             <ui:TextBox Style="{StaticResource BigField}" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"
-                                        views:IpField.Kind="Address" PlaceholderText="192.168.1.50" AutomationProperties.Name="{l:T 'Dirección IP'}" />
+                                        views:IpField.Kind="Address" PlaceholderText="192.168.1.50"
+                                        ToolTip="{l:T 'Al escribir la IP completamos la máscara y la puerta de enlace por vos. Antes de aplicar revisamos que nadie más la esté usando.'}"
+                                        AutomationProperties.Name="{l:T 'Dirección IP'}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Máscara de subred'}" />
-                            <ComboBox IsEditable="True" FontSize="16" Text="{Binding SubnetMask, UpdateSourceTrigger=PropertyChanged}"
+                            <ComboBox IsEditable="True" FontSize="14" Text="{Binding SubnetMask, UpdateSourceTrigger=PropertyChanged}"
                                       AutomationProperties.Name="{l:T 'Máscara de subred'}">
                                 <ComboBoxItem Content="255.255.255.0" />
                                 <ComboBoxItem Content="255.255.0.0" />
@@ -291,12 +291,10 @@
                                         views:IpField.Kind="Address" PlaceholderText="192.168.1.1" AutomationProperties.Name="{l:T 'Puerta de enlace (opcional)'}" />
                         </StackPanel>
                     </Grid>
-                    <TextBlock Style="{StaticResource CardSubtitle}" Margin="0,6,0,0" Visibility="{Binding UseStatic, Converter={StaticResource BoolToVis}}"
-                               Text="{l:T 'Al escribir la IP completamos la máscara y la puerta de enlace por vos. Antes de aplicar revisamos que nadie más la esté usando.'}" />
 
                     <!-- 3. DNS in one click -->
-                    <TextBlock Text="{l:T 'Servidores DNS'}" FontWeight="SemiBold" Margin="0,16,0,8" />
-                    <WrapPanel>
+                    <WrapPanel Margin="0,10,0,0">
+                        <TextBlock Text="{l:T 'DNS'}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,4" />
                         <RadioButton Style="{StaticResource Chip}" GroupName="dns" Content="{l:T 'Automático'}" IsEnabled="{Binding UseDhcp}"
                                      ToolTip="{l:T 'Usar los DNS que entrega la red (solo con IP automática)'}"
                                      IsChecked="{Binding DnsChoice, Converter={StaticResource Choice}, ConverterParameter=auto}" />
@@ -309,7 +307,7 @@
                         <RadioButton Style="{StaticResource Chip}" GroupName="dns" Content="{l:T 'Personalizado'}"
                                      IsChecked="{Binding DnsChoice, Converter={StaticResource Choice}, ConverterParameter=custom}" />
                     </WrapPanel>
-                    <Grid Margin="0,4,0,0" Visibility="{Binding ShowCustomDns, Converter={StaticResource BoolToVis}}">
+                    <Grid Margin="0,2,0,0" Visibility="{Binding ShowCustomDns, Converter={StaticResource BoolToVis}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="10" />
@@ -329,15 +327,15 @@
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock Style="{StaticResource ValidationText}" Text="{Binding ValidationText}" Margin="0,10,0,0" />
+                    <TextBlock Style="{StaticResource ValidationText}" Text="{Binding ValidationText}" Margin="0,6,0,0" />
 
                     <!-- Apply -->
-                    <DockPanel Margin="0,14,0,0">
+                    <DockPanel Margin="0,6,0,0">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                             <ui:ProgressRing IsIndeterminate="True" Width="22" Height="22" Margin="0,0,12,0"
                                              Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
                             <ui:Button Appearance="Primary" Content="{l:T 'Aplicar cambios'}" Command="{Binding ApplyCommand}" IsDefault="True"
-                                       MinWidth="170" Padding="18,9" FontSize="15"
+                                       MinWidth="140"
                                        ToolTip="{l:T 'Aplicar al adaptador elegido (Enter)'}">
                                 <ui:Button.Icon><ui:SymbolIcon Symbol="Checkmark24" /></ui:Button.Icon>
                             </ui:Button>
@@ -360,8 +358,8 @@
             </ui:Card>
 
             <!-- One-click profiles -->
-            <TextBlock Style="{StaticResource CardTitle}" Text="{l:T 'Perfiles rápidos'}" Margin="2,4,0,6" />
-            <TextBlock Style="{StaticResource CardSubtitle}" Margin="2,0,0,8"
+            <TextBlock Style="{StaticResource CardTitle}" Text="{l:T 'Perfiles rápidos'}" Margin="2,2,0,4" />
+            <TextBlock Style="{StaticResource CardSubtitle}" Margin="2,0,0,4"
                        Text="{l:T 'Todavía no tenés perfiles: completá la configuración de arriba y usá «Guardar como perfil».'}"
                        Visibility="{Binding Profiles.Count, Converter={StaticResource ZeroToVisible}}" />
             <ItemsControl ItemsSource="{Binding Profiles}">
@@ -370,7 +368,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <ui:Button Margin="0,0,8,8" Padding="12,7" MinWidth="130" HorizontalContentAlignment="Left"
+                        <ui:Button Margin="0,0,6,6" Padding="10,5" MinWidth="110" HorizontalContentAlignment="Left"
                                    Command="{Binding DataContext.QuickApplyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                    CommandParameter="{Binding}"
                                    ToolTip="{l:T 'Un clic aplica el perfil al adaptador elegido. Clic derecho para eliminarlo.'}">
@@ -406,7 +404,7 @@
             </ItemsControl>
 
             <!-- Everything about the selected adapter, folded: rarely needed to change the IP -->
-            <Expander Margin="0,12,0,0" DataContext="{Binding SelectedAdapter}"
+            <Expander Margin="0,6,0,0" DataContext="{Binding SelectedAdapter}"
                       Visibility="{Binding Converter={StaticResource NullToCollapsed}}">
                 <Expander.Header>
                     <StackPanel>
@@ -417,16 +415,16 @@
                 </Expander.Header>
                 <StackPanel Margin="0,8,0,0">
                     <DockPanel>
-                        <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="26" Margin="0,0,14,0" VerticalAlignment="Top"
+                        <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="20" Margin="0,0,12,0" VerticalAlignment="Top"
                                 Background="{DynamicResource AccentFillColorDefaultBrush}">
-                            <ui:SymbolIcon Style="{StaticResource AdapterIcon}" FontSize="26" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                            <ui:SymbolIcon Style="{StaticResource AdapterIcon}" FontSize="20" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding Description}" FontSize="12" TextTrimming="CharacterEllipsis"
                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                            <TextBlock Margin="0,6,0,4" FontSize="26" FontWeight="SemiBold" FontFamily="Cascadia Mono, Consolas">
+                            <TextBlock Margin="0,4,0,4" FontSize="18" FontWeight="SemiBold" FontFamily="Cascadia Mono, Consolas">
                                 <Run Text="{Binding AddressText, Mode=OneWay}" /><Run Text="{Binding PrefixText, Mode=OneWay}"
                                      Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                             </TextBlock>
@@ -453,7 +451,7 @@
                         </StackPanel>
                     </DockPanel>
 
-                    <UniformGrid Columns="4" Margin="0,14,-8,0">
+                    <UniformGrid Columns="4" Margin="0,10,-8,0">
                         <Border Style="{StaticResource Tile}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource TileLabel}" Text="{l:T 'Puerta de enlace'}" />
