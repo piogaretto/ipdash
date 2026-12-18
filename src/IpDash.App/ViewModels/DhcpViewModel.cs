@@ -74,6 +74,7 @@ public partial class DhcpViewModel : ObservableObject
         _leases = leases;
         _log = log;
         LoadFromConfig(settings.Dhcp);
+        Reservations.CollectionChanged += (_, _) => OnPropertyChanged(nameof(ReservationsSummary));
     }
 
     public void UpdateAdapters(IEnumerable<AdapterInfo> adapters)
@@ -233,7 +234,37 @@ public partial class DhcpViewModel : ObservableObject
         base.OnPropertyChanged(e);
         if (e.PropertyName is { } name && ConfigFields.Contains(name))
             ValidationText = string.Join("\n", BuildConfig().Validate());
+        if (e.PropertyName is nameof(SubnetMask) or nameof(Router) or nameof(Dns1) or nameof(Dns2))
+        {
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(NetworkSummary)));
+            // A mistake in a folded section must not stay hidden.
+            if (HasNetworkError) ShowNetworkOptions = true;
+        }
     }
+
+    /// <summary>Whether the "mask, gateway and DNS" section is unfolded.</summary>
+    [ObservableProperty] private bool _showNetworkOptions;
+
+    private bool HasNetworkError =>
+        (SubnetMask.Length > 0 && (!IpUtil.TryParse(SubnetMask, out var m) || !IpUtil.IsValidMask(m)))
+        || new[] { Router, Dns1, Dns2 }.Any(v => v.Trim().Length > 0 && !IpUtil.TryParse(v.Trim(), out _));
+
+    /// <summary>One line describing the folded network settings, so they can be checked without opening them.</summary>
+    public string NetworkSummary
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (SubnetMask.Trim().Length > 0) parts.Add(L.T("máscara {0}", SubnetMask.Trim()));
+            parts.Add(Router.Trim().Length > 0 ? L.T("gateway {0}", Router.Trim()) : L.T("sin gateway"));
+            var dns = string.Join(", ", new[] { Dns1, Dns2 }.Select(d => d.Trim()).Where(d => d.Length > 0));
+            parts.Add(dns.Length > 0 ? L.T("DNS {0}", dns) : L.T("sin DNS"));
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public string ReservationsSummary =>
+        Reservations.Count == 0 ? L.T("Ninguna. Siempre la misma IP para un equipo, según su MAC.") : L.T("{0} reserva(s)", Reservations.Count);
 
     public string? PoolSizeText =>
         IpUtil.TryParse(PoolStart, out var a) && IpUtil.TryParse(PoolEnd, out var b) && IpUtil.ToUInt32(b) >= IpUtil.ToUInt32(a)

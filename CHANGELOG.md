@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones según [SemVer](https://semver.org/lang/es/).
 
+## [0.6.0]
+
+### Interfaz
+- Lo que no se toca seguido queda plegado y se abre con un clic:
+  - **Servidor DHCP:** a la vista solo la interfaz y el rango. Máscara, gateway y DNS; opciones avanzadas (duración, dominio, detección de conflictos) y reservas van en secciones desplegables que muestran un resumen de su contenido.
+  - **Adaptadores:** los campos de IP fija solo aparecen en modo manual; los DNS y "Guardar como perfil" quedan plegados.
+  - **Escáner:** opciones del escaneo plegadas; copiar IP/MAC y reservar pasan al botón "Más" y al clic derecho.
+  - **Diagnóstico:** cantidad de pings, saltos y servidor DNS en "Opciones".
+- Si hay un error en una sección plegada, se despliega sola.
+
 ## [0.5.0]
 
 ### Interfaz
@@ -53,5 +63,6 @@ Primera versión pública (beta).
 - CodeQL, Dependabot, auditoría de dependencias, SBOM, checksums y atestación de procedencia en cada build.
 - Ver [SECURITY.md](SECURITY.md).
 
+[0.6.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.6.0-beta.1
 [0.5.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.5.0-beta.1
 [0.4.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.4.0-beta.2

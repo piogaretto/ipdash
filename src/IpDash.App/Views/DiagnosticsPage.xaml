@@ -53,9 +53,9 @@
 
                 <Grid IsEnabled="{Binding IsIdle}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="16" />
-                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="16" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
@@ -64,34 +64,12 @@
                         <ui:TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{Binding HostPlaceholder}" />
                     </StackPanel>
 
-                    <!-- Tool-specific options -->
-                    <StackPanel Grid.Column="2" Visibility="{Binding IsPing, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Cantidad'}" />
-                        <ui:TextBox Text="{Binding PingCount, UpdateSourceTrigger=PropertyChanged}" />
+                    <!-- The one option each tool really needs; the rest is folded below -->
+                    <StackPanel Grid.Column="2" Width="140" Margin="16,0,0,0" Visibility="{Binding IsDns, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Tipo'}" />
+                        <ComboBox ItemsSource="{Binding DnsTypes}" SelectedItem="{Binding DnsType}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Visibility="{Binding IsTraceroute, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Máximo de saltos'}" />
-                        <DockPanel>
-                            <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding ResolveHopNames}" Content="{l:T 'Nombres'}" Margin="12,0,0,0" />
-                            <ui:TextBox Text="{Binding MaxHops, UpdateSourceTrigger=PropertyChanged}" />
-                        </DockPanel>
-                    </StackPanel>
-                    <Grid Grid.Column="2" Visibility="{Binding IsDns, Converter={StaticResource BoolToVis}}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="100" />
-                            <ColumnDefinition Width="12" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Tipo'}" />
-                            <ComboBox ItemsSource="{Binding DnsTypes}" SelectedItem="{Binding DnsType}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Servidor DNS'}" />
-                            <ui:TextBox Text="{Binding DnsServer, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{Binding SystemDnsHint}" />
-                        </StackPanel>
-                    </Grid>
-                    <StackPanel Grid.Column="2" Visibility="{Binding IsPorts, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Grid.Column="2" Width="240" Margin="16,0,0,0" Visibility="{Binding IsPorts, Converter={StaticResource BoolToVis}}">
                         <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Puertos TCP (ej. 80,443,8000-8010)'}" />
                         <ui:TextBox Text="{Binding Ports, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
@@ -107,6 +85,34 @@
                         </ui:Button>
                     </StackPanel>
                 </Grid>
+                <Expander Header="{l:T 'Opciones'}" Margin="0,10,0,0" IsEnabled="{Binding IsIdle}">
+                    <Expander.Style>
+                        <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPorts}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Expander.Style>
+                    <Grid Margin="0,8,0,0" HorizontalAlignment="Left" MinWidth="320">
+                        <StackPanel Visibility="{Binding IsPing, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Cantidad'}" />
+                            <ui:TextBox Text="{Binding PingCount, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left" />
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding IsTraceroute, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Máximo de saltos'}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:TextBox Text="{Binding MaxHops, UpdateSourceTrigger=PropertyChanged}" Width="120" />
+                                <ui:ToggleSwitch IsChecked="{Binding ResolveHopNames}" Content="{l:T 'Nombres'}" Margin="16,0,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding IsDns, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Servidor DNS'}" />
+                            <ui:TextBox Text="{Binding DnsServer, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{Binding SystemDnsHint}" Width="240" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Grid>
+                </Expander>
                 <TextBlock Style="{StaticResource ValidationText}" Text="{Binding Error}" Margin="0,8,0,0" />
                 <ProgressBar IsIndeterminate="True" Height="3" Margin="0,12,0,0"
                              Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />

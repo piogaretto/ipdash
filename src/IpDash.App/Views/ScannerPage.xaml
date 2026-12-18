@@ -62,10 +62,12 @@
                         </ui:Button>
                     </StackPanel>
                 </Grid>
-                <StackPanel Orientation="Horizontal" Margin="0,12,0,0" IsEnabled="{Binding IsIdle}">
-                    <ui:ToggleSwitch IsChecked="{Binding ResolveNames}" Content="{l:T 'Buscar nombres'}" Margin="0,0,24,0" />
-                    <ui:ToggleSwitch IsChecked="{Binding ScanPorts}" Content="{l:T 'Puertos comunes (SSH, HTTP, SMB, RDP…)'}" />
-                </StackPanel>
+                <Expander Margin="0,10,0,0" Header="{l:T 'Opciones del escaneo'}" IsEnabled="{Binding IsIdle}">
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <ui:ToggleSwitch IsChecked="{Binding ResolveNames}" Content="{l:T 'Buscar nombres'}" Margin="0,0,24,0" />
+                        <ui:ToggleSwitch IsChecked="{Binding ScanPorts}" Content="{l:T 'Puertos comunes (SSH, HTTP, SMB, RDP…)'}" />
+                    </StackPanel>
+                </Expander>
                 <ProgressBar Value="{Binding Progress}" Maximum="100" Height="4" Margin="0,16,0,0"
                              Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
@@ -83,20 +85,23 @@
             </ui:Button>
         </StackPanel>
 
-        <!-- Actions on the selected host -->
+        <!-- Actions on the selected host: the common ones visible, the rest under "Más" (also on right click) -->
         <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,12">
-            <ui:Button Content="{l:T 'Copiar IP'}" Command="{Binding CopyIpCommand}" Margin="0,0,8,0">
-                <ui:Button.Icon><ui:SymbolIcon Symbol="Copy24" /></ui:Button.Icon>
-            </ui:Button>
-            <ui:Button Content="{l:T 'Copiar MAC'}" Command="{Binding CopyMacCommand}" Margin="0,0,8,0" />
             <ui:Button Content="{l:T 'Abrir en navegador'}" Command="{Binding OpenWebCommand}" Margin="0,0,8,0">
                 <ui:Button.Icon><ui:SymbolIcon Symbol="Globe24" /></ui:Button.Icon>
             </ui:Button>
             <ui:Button Content="{l:T 'Escritorio remoto'}" Command="{Binding RemoteDesktopCommand}" Margin="0,0,8,0">
                 <ui:Button.Icon><ui:SymbolIcon Symbol="DesktopArrowRight24" /></ui:Button.Icon>
             </ui:Button>
-            <ui:Button Content="{l:T 'Reservar en DHCP'}" Command="{Binding ReserveCommand}" Margin="0,0,8,0">
-                <ui:Button.Icon><ui:SymbolIcon Symbol="Bookmark24" /></ui:Button.Icon>
+            <ui:Button Content="{l:T 'Más'}" Margin="0,0,8,0" Click="OnMoreClick" ToolTip="{l:T 'Copiar IP o MAC, reservar en DHCP'}">
+                <ui:Button.Icon><ui:SymbolIcon Symbol="MoreHorizontal24" /></ui:Button.Icon>
+                <ui:Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="{l:T 'Copiar IP'}" Command="{Binding CopyIpCommand}" />
+                        <MenuItem Header="{l:T 'Copiar MAC'}" Command="{Binding CopyMacCommand}" />
+                        <MenuItem Header="{l:T 'Reservar en DHCP'}" Command="{Binding ReserveCommand}" />
+                    </ContextMenu>
+                </ui:Button.ContextMenu>
             </ui:Button>
             <ui:Button Content="{l:T 'Exportar CSV'}" Appearance="Transparent" Command="{Binding ExportCsvCommand}">
                 <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowExport24" /></ui:Button.Icon>
@@ -107,6 +112,16 @@
             <Grid>
                 <DataGrid ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False"
                           IsReadOnly="True" HeadersVisibility="Column" SelectionMode="Single" BorderThickness="0">
+                    <DataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="{l:T 'Copiar IP'}" Command="{Binding CopyIpCommand}" />
+                        <MenuItem Header="{l:T 'Copiar MAC'}" Command="{Binding CopyMacCommand}" />
+                        <MenuItem Header="{l:T 'Reservar en DHCP'}" Command="{Binding ReserveCommand}" />
+                        <Separator />
+                        <MenuItem Header="{l:T 'Abrir en navegador'}" Command="{Binding OpenWebCommand}" />
+                        <MenuItem Header="{l:T 'Escritorio remoto'}" Command="{Binding RemoteDesktopCommand}" />
+                    </ContextMenu>
+                    </DataGrid.ContextMenu>
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="{l:T 'IP'}" Width="130" Binding="{Binding Ip}" SortMemberPath="SortKey" />
                         <DataGridTemplateColumn Header="" Width="80" SortMemberPath="Tag">

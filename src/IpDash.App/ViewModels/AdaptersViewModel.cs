@@ -267,6 +267,26 @@ public partial class AdaptersViewModel : ObservableObject
         base.OnPropertyChanged(e);
         if (e.PropertyName is { } name && EditorFields.Contains(name))
             ValidationText = string.Join("\n", EditorProfile().Validate());
+        if (e.PropertyName is nameof(Dns1) or nameof(Dns2) or nameof(DnsFromDhcp) or nameof(UseDhcp))
+        {
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(DnsSummary)));
+            // A mistake in the folded DNS section must not stay hidden.
+            if (new[] { Dns1, Dns2 }.Any(v => v.Trim().Length > 0 && !IpUtil.TryParse(v.Trim(), out _))) ShowDnsOptions = true;
+        }
+    }
+
+    /// <summary>Whether the DNS section is unfolded.</summary>
+    [ObservableProperty] private bool _showDnsOptions;
+
+    /// <summary>The folded DNS settings in one line.</summary>
+    public string DnsSummary
+    {
+        get
+        {
+            if (UseDhcp && DnsFromDhcp) return L.T("Automático (los entrega la red)");
+            var dns = string.Join(", ", new[] { Dns1, Dns2 }.Select(d => d.Trim()).Where(d => d.Length > 0));
+            return dns.Length > 0 ? dns : L.T("Sin DNS configurado");
+        }
     }
 
     public string SelectedSummary => SelectedAdapter is not { } a ? ""

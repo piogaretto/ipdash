@@ -92,7 +92,7 @@
                             </StackPanel>
                         </ui:Card>
 
-                        <!-- Range -->
+                        <!-- Range: the only thing most people change -->
                         <ui:Card Margin="0,0,0,8" Padding="14">
                             <StackPanel>
                                 <DockPanel>
@@ -106,15 +106,11 @@
                                     </StackPanel>
                                 </DockPanel>
                                 <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="10" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="10" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="10" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Desde'}" />
                                     <ui:TextBox Text="{Binding PoolStart, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="192.168.50.100" />
@@ -123,34 +119,42 @@
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Hasta'}" />
                                     <ui:TextBox Text="{Binding PoolEnd, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="192.168.50.200" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="4">
+                                </Grid>
+                            </StackPanel>
+                        </ui:Card>
+
+                        <!-- Less common settings, folded -->
+                        <ui:CardExpander Margin="0,0,0,8" IsExpanded="{Binding ShowNetworkOptions}">
+                            <ui:CardExpander.Icon><ui:SymbolIcon Symbol="Globe24" /></ui:CardExpander.Icon>
+                            <ui:CardExpander.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{l:T 'Máscara, puerta de enlace y DNS'}" FontWeight="SemiBold" />
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding NetworkSummary}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </ui:CardExpander.Header>
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Máscara de subred'}" />
                                     <ui:TextBox Text="{Binding SubnetMask, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Mask" PlaceholderText="255.255.255.0" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="6">
+                                <StackPanel Grid.Column="2">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Puerta de enlace'}" />
                                     <ui:TextBox Text="{Binding Router, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="{l:T 'Vacío = sin gateway'}"
                                                 ToolTip="{l:T 'Puerta de enlace para los clientes'}" />
                                 </StackPanel>
                                 </Grid>
-                            </StackPanel>
-                        </ui:Card>
-
-                        <!-- DNS and options -->
-                        <ui:Card Margin="0,0,0,8" Padding="14">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource CardTitle}" Text="{l:T '3. DNS y opciones'}" />
-                                <TextBlock Style="{StaticResource CardSubtitle}" Text="{l:T 'Lo que reciben los clientes junto con su IP.'}" />
-                                <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="10" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="10" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="10" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS preferido'}" />
                                     <ui:TextBox Text="{Binding Dns1, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="8.8.8.8" />
@@ -159,7 +163,26 @@
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS alternativo'}" />
                                     <ui:TextBox Text="{Binding Dns2, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="1.1.1.1" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="4">
+                                </Grid>
+                            </StackPanel>
+                        </ui:CardExpander>
+
+                        <ui:CardExpander Margin="0,0,0,8">
+                            <ui:CardExpander.Icon><ui:SymbolIcon Symbol="Options24" /></ui:CardExpander.Icon>
+                            <ui:CardExpander.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{l:T 'Opciones avanzadas'}" FontWeight="SemiBold" />
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{l:T 'Duración del lease, dominio y detección de conflictos'}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </ui:CardExpander.Header>
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Duración del lease (horas)'}" TextTrimming="CharacterEllipsis" />
                                     <ComboBox IsEditable="True" Text="{Binding LeaseHours, UpdateSourceTrigger=PropertyChanged}">
                                         <ComboBoxItem Content="1" />
@@ -168,7 +191,7 @@
                                         <ComboBoxItem Content="168" />
                                     </ComboBox>
                                 </StackPanel>
-                                <StackPanel Grid.Column="6">
+                                <StackPanel Grid.Column="2">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'Dominio (opcional)'}" />
                                     <ui:TextBox Text="{Binding DomainName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:T 'lab.local'}" />
                                 </StackPanel>
@@ -182,19 +205,23 @@
                                     </StackPanel>
                                 </DockPanel>
                             </StackPanel>
-                        </ui:Card>
+                        </ui:CardExpander>
 
-                        <ui:Card Margin="0,0,0,8" Padding="14">
+                        <ui:CardExpander Margin="0,0,0,8">
+                            <ui:CardExpander.Icon><ui:SymbolIcon Symbol="BookmarkMultiple24" /></ui:CardExpander.Icon>
+                            <ui:CardExpander.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{l:T 'Reservas'}" FontWeight="SemiBold" />
+                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding ReservationsSummary}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </ui:CardExpander.Header>
                             <StackPanel>
-                                <DockPanel>
-                                    <ui:Button DockPanel.Dock="Right" Content="{l:T 'Agregar'}" Command="{Binding AddReservationCommand}" VerticalAlignment="Top">
+                                <DockPanel Margin="0,0,0,8">
+                                    <ui:Button DockPanel.Dock="Right" Content="{l:T 'Agregar'}" Command="{Binding AddReservationCommand}" VerticalAlignment="Center">
                                         <ui:Button.Icon><ui:SymbolIcon Symbol="Add24" /></ui:Button.Icon>
                                     </ui:Button>
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource CardTitle}" Text="{l:T '4. Reservas (opcional)'}" />
-                                        <TextBlock Style="{StaticResource CardSubtitle}"
-                                                   Text="{l:T 'Siempre la misma IP para un equipo, según su MAC. También podés crearlas desde Leases.'}" />
-                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource CardSubtitle}" Margin="0,0,12,0" VerticalAlignment="Center"
+                                               Text="{l:T 'Siempre la misma IP para un equipo, según su MAC. También podés crearlas desde Leases.'}" />
                                 </DockPanel>
                                 <DataGrid ItemsSource="{Binding Reservations}" AutoGenerateColumns="False" CanUserAddRows="False"
                                           HeadersVisibility="Column" MinHeight="70" MaxHeight="220">
@@ -216,7 +243,7 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
-                        </ui:Card>
+                        </ui:CardExpander>
                         </StackPanel>
 
                         <TextBlock Style="{StaticResource ValidationText}" Text="{Binding ValidationText}" Margin="4,0,0,0" />

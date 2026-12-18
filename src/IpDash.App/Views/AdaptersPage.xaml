@@ -115,7 +115,7 @@
                         <TextBlock Style="{StaticResource CardSubtitle}"
                                    Text="{l:T 'Un clic aplica el perfil al adaptador elegido. Clic derecho para eliminarlo.'}" />
                         <TextBlock Style="{StaticResource CardSubtitle}" Margin="0,0,0,8"
-                                   Text="{l:T 'Todavía no tenés perfiles: completá la configuración de abajo y guardala con un nombre.'}">
+                                   Text="{l:T 'Todavía no tenés perfiles: completá la configuración de abajo y usá «Guardar como perfil».'}">
                             <TextBlock.Visibility>
                                 <Binding Path="Profiles.Count">
                                     <Binding.Converter><local:ZeroToVisibleConverter xmlns:local="clr-namespace:IpDash.App.Views" /></Binding.Converter>
@@ -160,17 +160,6 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <Grid Margin="0,4,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ui:TextBox Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}"
-                                        PlaceholderText="{l:T 'Nombre para guardar la configuración de abajo (ej. Casa, Router)'}" />
-                            <ui:Button Grid.Column="1" Content="{l:T 'Guardar perfil'}" Margin="8,0,0,0" Command="{Binding SaveProfileCommand}">
-                                <ui:Button.Icon><ui:SymbolIcon Symbol="Save24" /></ui:Button.Icon>
-                            </ui:Button>
-                        </Grid>
                     </StackPanel>
                 </ui:Card>
 
@@ -184,7 +173,7 @@
                             <RadioButton Content="{l:T 'Manual (IP fija)'}" GroupName="mode" IsChecked="{Binding UseStatic}" />
                         </StackPanel>
 
-                        <Grid IsEnabled="{Binding UseStatic}">
+                        <Grid Visibility="{Binding UseStatic, Converter={StaticResource BoolToVis}}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="16" />
@@ -214,52 +203,62 @@
                             </StackPanel>
                         </Grid>
 
-                        <Separator Margin="0,20,0,16" />
+                        <Expander Margin="0,12,0,0" IsExpanded="{Binding ShowDnsOptions}">
+                            <Expander.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{l:T 'DNS'}" FontWeight="SemiBold" />
+                                    <TextBlock FontSize="12" Text="{Binding DnsSummary}" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Expander.Header>
+                            <StackPanel Margin="0,8,0,0">
 
-                        <DockPanel Margin="0,0,0,12">
-                            <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding DnsFromDhcp}" IsEnabled="{Binding UseDhcp}" />
-                            <StackPanel>
-                                <TextBlock Text="{l:T 'DNS automático'}" FontWeight="SemiBold" />
-                                <TextBlock Style="{StaticResource CardSubtitle}" Margin="0" Text="{l:T 'Solo con DHCP: usar los DNS que entrega la red.'}" />
-                            </StackPanel>
-                        </DockPanel>
-                        <Grid>
-                            <Grid.Style>
-                                <Style TargetType="Grid">
-                                    <Setter Property="IsEnabled" Value="True" />
-                                    <Style.Triggers>
-                                        <MultiDataTrigger>
-                                            <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding UseDhcp}" Value="True" />
-                                                <Condition Binding="{Binding DnsFromDhcp}" Value="True" />
-                                            </MultiDataTrigger.Conditions>
-                                            <Setter Property="IsEnabled" Value="False" />
-                                        </MultiDataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Grid.Style>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS preferido'}" />
-                                <ui:TextBox Text="{Binding Dns1, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="1.1.1.1" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS alternativo'}" />
-                                <ui:TextBox Text="{Binding Dns2, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="8.8.8.8" />
-                            </StackPanel>
-                        </Grid>
+                            <DockPanel Margin="0,0,0,12">
+                                <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding DnsFromDhcp}" IsEnabled="{Binding UseDhcp}" />
+                                <StackPanel>
+                                    <TextBlock Text="{l:T 'DNS automático'}" FontWeight="SemiBold" />
+                                    <TextBlock Style="{StaticResource CardSubtitle}" Margin="0" Text="{l:T 'Solo con DHCP: usar los DNS que entrega la red.'}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Grid>
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Setter Property="IsEnabled" Value="True" />
+                                        <Style.Triggers>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding UseDhcp}" Value="True" />
+                                                    <Condition Binding="{Binding DnsFromDhcp}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="IsEnabled" Value="False" />
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS preferido'}" />
+                                    <ui:TextBox Text="{Binding Dns1, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="1.1.1.1" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{l:T 'DNS alternativo'}" />
+                                    <ui:TextBox Text="{Binding Dns2, UpdateSourceTrigger=PropertyChanged}" views:IpField.Kind="Address" PlaceholderText="8.8.8.8" />
+                                </StackPanel>
+                            </Grid>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Text="{l:T 'Rápido:'}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                            <ui:Button Appearance="Transparent" Padding="8,4" Content="{l:T 'Cloudflare'}" Command="{Binding SetDnsPresetCommand}" CommandParameter="1.1.1.1,1.0.0.1" />
-                            <ui:Button Appearance="Transparent" Padding="8,4" Content="{l:T 'Google'}" Command="{Binding SetDnsPresetCommand}" CommandParameter="8.8.8.8,8.8.4.4" />
-                            <ui:Button Appearance="Transparent" Padding="8,4" Content="{l:T 'Quad9'}" Command="{Binding SetDnsPresetCommand}" CommandParameter="9.9.9.9,149.112.112.112" />
-                        </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBlock Text="{l:T 'Rápido:'}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <ui:Button Appearance="Transparent" Padding="8,4" Content="{l:T 'Cloudflare'}" Command="{Binding SetDnsPresetCommand}" CommandParameter="1.1.1.1,1.0.0.1" />
+                                <ui:Button Appearance="Transparent" Padding="8,4" Content="{l:T 'Google'}" Command="{Binding SetDnsPresetCommand}" CommandParameter="8.8.8.8,8.8.4.4" />
+                                <ui:Button Appearance="Transparent" Padding="8,4" Content="{l:T 'Quad9'}" Command="{Binding SetDnsPresetCommand}" CommandParameter="9.9.9.9,149.112.112.112" />
+                            </StackPanel>
+                            </StackPanel>
+                        </Expander>
 
                         <TextBlock Style="{StaticResource ValidationText}" Text="{Binding ValidationText}" Margin="0,12,0,0" />
 
@@ -270,6 +269,20 @@
                             <ui:ProgressRing IsIndeterminate="True" Width="20" Height="20" Margin="12,0,0,0"
                                              Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
+
+                        <Expander Margin="0,12,0,0" Header="{l:T 'Guardar como perfil'}">
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBox Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}"
+                                            PlaceholderText="{l:T 'Nombre del perfil (ej. Casa, Router)'}" />
+                                <ui:Button Grid.Column="1" Content="{l:T 'Guardar'}" Margin="8,0,0,0" Command="{Binding SaveProfileCommand}">
+                                    <ui:Button.Icon><ui:SymbolIcon Symbol="Save24" /></ui:Button.Icon>
+                                </ui:Button>
+                            </Grid>
+                        </Expander>
                     </StackPanel>
                 </ui:Card>
 
