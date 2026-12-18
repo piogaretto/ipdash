@@ -42,6 +42,25 @@ public sealed class AdapterInfo
 
     public string ModeText => DhcpEnabled ? L.T("DHCP") : L.T("IP fija");
 
+    // ---- Display helpers ----
+
+    /// <summary>"/24" for the primary address, empty without one.</summary>
+    public string PrefixText => Addresses.FirstOrDefault() is { } a && IpUtil.TryParse(a.SubnetMask, out var m) && IpUtil.IsValidMask(m)
+        ? "/" + IpUtil.PrefixLength(m) : "";
+
+    public string AddressText => PrimaryAddress.Length > 0 ? PrimaryAddress : L.T("Sin IP");
+    public string GatewayText => Gateways.Count > 0 ? string.Join(", ", Gateways) : "—";
+    public string DnsText => DnsServers.Count > 0 ? string.Join(", ", DnsServers) : "—";
+    public string MacText => Mac.Length > 0 ? Mac : "—";
+
+    public string SpeedText => SpeedBitsPerSecond switch
+    {
+        <= 0 => "—",
+        >= 1_000_000_000 => $"{SpeedBitsPerSecond / 1_000_000_000.0:0.#} Gbps",
+        >= 1_000_000 => $"{SpeedBitsPerSecond / 1_000_000.0:0.#} Mbps",
+        _ => $"{SpeedBitsPerSecond / 1000.0:0.#} kbps",
+    };
+
     public string TypeText => Type switch
     {
         NetworkInterfaceType.Wireless80211 => "Wi-Fi",

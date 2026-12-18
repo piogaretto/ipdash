@@ -2,6 +2,12 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones según [SemVer](https://semver.org/lang/es/).
 
+## [0.10.0]
+
+### Interfaz
+- La rueda del mouse scrollea en toda la app: mueve la lista o tabla que está bajo el puntero y, cuando llega al final, sigue con la página.
+- **Adaptadores de red** renovado: los adaptadores se eligen como tarjetas; el seleccionado se muestra con su IP en grande, estado, modo y tipo, y fichas con gateway, DNS, MAC y velocidad. Perfiles rápidos como botones y un solo bloque "Cambiar configuración" con Automática/Manual, DNS plegado y Aplicar.
+
 ## [0.9.0]
 
 ### Actualizaciones
@@ -85,6 +91,7 @@ Primera versión pública (beta).
 - CodeQL, Dependabot, auditoría de dependencias, SBOM, checksums y atestación de procedencia en cada build.
 - Ver [SECURITY.md](SECURITY.md).
 
+[0.10.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.10.0-beta.1
 [0.9.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.9.0-beta.1
 [0.8.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.8.0-beta.1
 [0.7.0]: https://github.com/piogaretto/ipdash/releases/tag/v0.7.0-beta.1
